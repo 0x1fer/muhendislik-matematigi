@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mühendislik Matematiği</title>
+<script>var t='dark';try{t=localStorage.getItem('muhmat:theme')||'dark';}catch(e){}document.documentElement.dataset.theme=t;try{if(localStorage.getItem('muhmat:tocHidden')==='1')document.documentElement.classList.add('toc-hidden');}catch(e){}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,400;0,14..32,500;0,14..32,600;0,14..32,700;1,14..32,400&family=Plus+Jakarta+Sans:wght@600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="html/assets/style.css?v=2cb1133b">
+<style>
+  /* arka plan ışığı (.hero::before) ekrandan taşar, yatay kaydırma çubuğu çıkarmasın */
+  html, body { overflow-x: clip; }
+  .home-top { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
+  .hero { position: relative; isolation: isolate; padding: 76px 0 44px; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(300px, .7fr); gap: 40px 56px; align-items: end; }
+  .hero::before {
+    content: ""; position: absolute; z-index: -1; inset: -60px -30vw -40px; pointer-events: none;
+    background:
+      radial-gradient(520px 300px at 8% 20%, color-mix(in srgb, #818CF8 calc(var(--glow) * 110%), transparent), transparent 70%),
+      radial-gradient(460px 260px at 48% 0%, color-mix(in srgb, #F472B6 calc(var(--glow) * 80%), transparent), transparent 70%),
+      radial-gradient(420px 260px at 85% 60%, color-mix(in srgb, #22D3EE calc(var(--glow) * 70%), transparent), transparent 70%);
+    filter: blur(10px);
+  }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 6px 13px 6px 11px; border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--text-2); background: var(--surface); border: 1px solid var(--border); margin-bottom: 22px; }
+  .pill i { width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 10px var(--green); }
+  .hero h1 { margin: 0; font: 800 clamp(2.5rem, 6vw, 4.6rem)/1.05 var(--f-head); letter-spacing: -.04em; }
+  .hero h1 .grad { background: linear-gradient(95deg, #818CF8 0%, #C084FC 35%, #F472B6 65%, #FB923C 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .hero .lead { margin: 22px 0 0; max-width: 36rem; font-size: 18px; line-height: 1.6; color: var(--text-2); }
+  .hero-side { display: grid; gap: 12px; }
+  .fake-search {
+    display: flex; align-items: center; gap: 12px; width: 100%; padding: 15px 16px; cursor: text; text-align: left;
+    border: 1px solid var(--border-2); border-radius: 14px; background: var(--surface); color: var(--text-3); font-size: 15.5px;
+    box-shadow: var(--shadow); transition: border-color .15s, box-shadow .15s;
+  }
+  .fake-search:hover { border-color: #818CF8; box-shadow: 0 0 0 4px rgba(129,140,248,.15), var(--shadow); }
+  .fake-search kbd { margin-left: auto; font: 500 11px/1 var(--f-mono); padding: 5px 7px; border-radius: 6px; background: var(--surface-3); }
+  .resume { display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; align-items: center; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); text-decoration: none; color: var(--text); transition: border-color .15s; }
+  .resume small { color: var(--text-3); font-size: 12.5px; font-weight: 500; grid-column: 1; }
+  .resume b { font: 700 16px/1.3 var(--f-head); grid-column: 1; }
+  .resume em { font-style: normal; color: var(--text-2); font-size: 13.5px; grid-column: 1; }
+  .resume .go { grid-column: 2; grid-row: 1 / span 3; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--accent); font-size: 18px; }
+  .resume:hover { border-color: var(--accent); }
+  .overall { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); }
+  .ring { --p: 0; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--green) calc(var(--p) * 1%), var(--surface-3) 0); }
+  .ring span { width: 42px; height: 42px; border-radius: 50%; background: var(--surface); display: grid; place-items: center; font: 600 12.5px var(--f-mono); }
+  .overall b { display: block; font: 700 15px/1.3 var(--f-head); }
+  .overall small { color: var(--text-3); font-size: 13px; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 6px 0 56px; }
+  .stat { padding: 16px 18px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); }
+  .stat b { display: block; font: 800 1.9rem/1.1 var(--f-head); letter-spacing: -.02em; color: var(--sc); }
+  .stat span { font-size: 13.5px; color: var(--text-2); }
+
+  .sec-h { display: flex; align-items: baseline; gap: 14px; margin: 0 0 16px; }
+  .sec-h h2 { margin: 0; font: 800 1.6rem/1.2 var(--f-head); letter-spacing: -.02em; }
+  .sec-h p { margin: 0; color: var(--text-3); font-size: 14.5px; }
+  .grid { display: grid; gap: 14px; margin-bottom: 56px; }
+  .grid.sinav { grid-template-columns: repeat(2, 1fr); }
+  .grid.konu { grid-template-columns: repeat(3, 1fr); }
+  @media (max-width: 960px) { .grid.konu { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 600px) { .grid.konu { grid-template-columns: 1fr; } }
+  .card {
+    --hue: #818CF8; position: relative; overflow: hidden; isolation: isolate;
+    display: flex; flex-direction: column; gap: 10px; padding: 20px; border-radius: 18px; min-height: 210px;
+    background: var(--surface); border: 1px solid var(--border); color: var(--text); text-decoration: none;
+    transition: transform .2s ease, border-color .2s, box-shadow .2s;
+  }
+  .card::before {
+    content: ""; position: absolute; z-index: -1; inset: -40% -20% auto auto; width: 260px; height: 220px;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--hue) 34%, transparent), transparent); opacity: .7; transition: opacity .2s;
+  }
+  .card:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--hue) 55%, var(--border)); box-shadow: 0 20px 40px -24px color-mix(in srgb, var(--hue) 70%, transparent); }
+  .card:hover::before { opacity: 1; }
+  .card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .badge {
+    width: 44px; height: 44px; border-radius: 13px; display: grid; place-items: center; font: 800 18px/1 var(--f-head);
+    color: #0D0F14; background: var(--hue); box-shadow: 0 8px 22px -8px var(--hue);
+  }
+  .card .pdf { position: relative; z-index: 2; font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 8px; border: 1px solid var(--border); color: var(--text-2); text-decoration: none; background: var(--surface-2); }
+  .card .pdf:hover { color: var(--text); border-color: var(--border-2); }
+  .card h3 { margin: 6px 0 0; font: 700 1.2rem/1.25 var(--f-head); letter-spacing: -.015em; }
+  .card h3 a { color: inherit; text-decoration: none; }
+  .card h3 a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+  .card p { margin: 0; color: var(--text-2); font-size: 14.5px; line-height: 1.55; flex: 1; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px; }
+  .meta span { font-size: 12px; font-weight: 500; padding: 3px 9px; border-radius: 999px; background: var(--surface-2); color: var(--text-2); border: 1px solid var(--border); }
+  .prog { display: flex; align-items: center; gap: 10px; font: 500 12px var(--f-mono); color: var(--text-3); }
+  .prog i { flex: 1; height: 5px; border-radius: 5px; background: var(--surface-3); overflow: hidden; }
+  .prog i b { display: block; height: 100%; width: calc(var(--p) * 1%); background: var(--hue); border-radius: inherit; }
+  .grid.sinav .card { min-height: 0; }
+  .card.bekliyor { opacity: .55; border-style: dashed; }
+  .card.bekliyor:hover { transform: none; box-shadow: none; }
+  .card.wide { grid-column: 1 / -1; min-height: 0; flex-direction: row; align-items: center; gap: 18px; }
+  .card.wide p { flex: 1; }
+  .card.wide .prog { width: 220px; }
+
+  .lower { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; margin: 0 0 60px; }
+  .panel { padding: 24px 26px; border: 1px solid var(--border); border-radius: 18px; background: var(--surface); }
+  .panel h2 { margin: 0 0 4px; font: 800 1.35rem/1.2 var(--f-head); letter-spacing: -.015em; }
+  .panel > p { margin: 0 0 16px; color: var(--text-3); font-size: 14px; }
+  .rules { margin: 0; padding: 0; list-style: none; counter-reset: r; display: grid; gap: 10px; font-size: 14.8px; line-height: 1.55; color: var(--text-2); }
+  .rules li { counter-increment: r; display: grid; grid-template-columns: 28px 1fr; gap: 12px; }
+  .rules li::before { content: counter(r); width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font: 600 12px var(--f-mono); color: var(--green); background: color-mix(in srgb, var(--green) 14%, transparent); }
+  .rules b { color: var(--text); font-weight: 600; }
+  .legend-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+  .legend-list li { display: grid; grid-template-columns: 32px 1fr; gap: 14px; align-items: center; }
+  .legend-list b { display: block; font: 700 14.5px/1.3 var(--f-head); }
+  .legend-list span { color: var(--text-3); font-size: 13.5px; }
+  .foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding: 22px 0 44px; border-top: 1px solid var(--border); color: var(--text-3); font-size: 13px; }
+  .foot button { background: none; border: 0; padding: 0; color: var(--text-3); text-decoration: underline; cursor: pointer; font-size: 13px; }
+  .foot button:hover { color: var(--red); }
+
+  @media (max-width: 960px) {
+    .hero { grid-template-columns: 1fr; padding-top: 48px; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+    .grid.sinav { grid-template-columns: 1fr; }
+    .lower { grid-template-columns: 1fr; }
+    .card.wide { flex-direction: column; align-items: stretch; }
+    .card.wide .prog { width: auto; }
+  }
+  @media (max-width: 560px) {
+    .home-top { padding: 0 16px; }
+    .grid.sinav .card, .card { min-height: 0; }
+  }
+</style>
+<script>window.goatcounter={path:function(p){return location.host+p}}</script><script data-goatcounter="https://akemal.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body class="home" data-base="html/" style="--accent:#818CF8">
+<header class="topbar">
+  <a class="brand" href="index.html"><span class="brand-dot"></span>Mühendislik Matematiği</a>
+  <div class="tb-actions">
+    <button class="tb-btn sbtn" id="searchBtn" type="button"><span class="ic ic-search"></span><span class="lbl">Ara</span><kbd>Ctrl K</kbd></button>
+    <button class="tb-btn" id="themeBtn" type="button" aria-label="Tema değiştir"><span class="ic ic-theme"></span></button>
+  </div>
+</header>
+
+<div class="home-top">
+  <section class="hero">
+    <div>
+      <span class="pill"><i></i>2026 güz dönemi, vize ve final</span>
+      <h1>Mühendislik <span class="grad">Matematiği</span></h1>
+      <p class="lead">Vektörlerden eğrisel integrale kadar bütün konular: tahtadaki, defterdeki ve final notlarındaki sorular, atlanmamış işlem adımları ve döndürülebilir üç boyutlu şekiller.</p>
+    </div>
+    <div class="hero-side">
+      <button class="fake-search" type="button" id="heroSearch"><span class="ic ic-search"></span>Bütün sayfalarda ara<kbd>Ctrl K</kbd></button>
+      <a class="resume" id="resume" hidden href="#"><small>Kaldığın yerden devam et</small><b></b><em></em><span class="go">›</span></a>
+      <div class="overall"><span class="ring" id="ovRing"><span id="ovPct">%0</span></span><div><b id="ovTxt">Henüz başlamadın</b><small>Sayfalardaki "Çalıştım" işaretleri burada toplanır.</small></div></div>
+    </div>
+  </section>
+
+  <section class="stats" id="stats"></section>
+
+
+  <div class="sec-h"><h2>Vize konuları</h2><p>finalde de soruluyor</p></div>
+  <section class="grid konu" id="g_vize"></section>
+
+  <div class="sec-h"><h2>Final konuları</h2><p>vizeden sonra işlenenler</p></div>
+  <section class="grid konu" id="g_final"></section>
+
+  <div id="sinavSec" hidden>
+    <div class="sec-h"><h2>Tekrar</h2><p>formüller ve sorular</p></div>
+    <section class="grid sinav" id="gSinav"></section>
+  </div>
+
+  <section class="lower">
+    <div class="panel">
+      <h2>Sınavda unutma</h2>
+      <p>Bütün çözümlerde geçerli kurallar ve sık puan kaybettiren yerler.</p>
+      <ol class="rules">
+        <li><span><b>Yönlü türev:</b> doğrultu vektörünü önce birim vektöre çevir, sonra gradyanla çarp.</span></li>
+        <li><span><b>Jakobiyen:</b> integrale mutlak değeri girer: kutupsalda r, silindirikte r, küreselde ρ² sin φ.</span></li>
+        <li><span><b>Mutlak ekstremum:</b> iç kritik noktalar, her kenar ve köşeler birlikte karşılaştırılır.</span></li>
+        <li><span><b>İkinci türev testi:</b> Δ &lt; 0 eyer, Δ &gt; 0 ise fxx işaretine bak, Δ = 0 ise test sonuç vermez.</span></li>
+        <li><span><b>İç integralin sınırı:</b> dıştaki değişkene bağlı olabilir, en dıştaki sınırlar her zaman sayıdır.</span></li>
+        <li><span><b>Eğrisel integral:</b> skaler alanda ‖r′(t)‖ dt, vektör alanında F · r′(t) dt kullanılır.</span></li>
+        <li><span><b>Sınav:</b> çoktan seçmeli test; vize konuları da dahil.</span></li>
+      </ol>
+    </div>
+    <div class="panel">
+      <h2>Kutuların anlamı</h2>
+      <p>Her kutunun kendi rengi ve işareti var.</p>
+      <ul class="legend-list">
+        <li style="--c: var(--amber)"><i class="shape s-giris"></i><div><b>Soru</b><span>Etiket sorunun nereden geldiğini söyler.</span></div></li>
+        <li style="--c: var(--green)"><i class="shape s-basla"></i><div><b>Çözüm</b><span>"Çözümleri gizle" ile kapatıp kendini sınayabilirsin.</span></div></li>
+        <li style="--c: var(--orange)"><i class="shape s-ekran"></i><div><b>Hoca derste vurguladı</b><span>Kaynaklarda hocanın vurgusu olarak geçen yerler.</span></div></li>
+        <li style="--c: var(--red)"><i class="shape s-karar"></i><div><b>Dikkat</b><span>Sık yapılan hatalar ve kaynaklardaki yanlışlar.</span></div></li>
+        <li style="--c: var(--blue)"><i class="shape s-islem"></i><div><b>Bilgi</b><span>Ek açıklamalar.</span></div></li>
+        <li style="--c: var(--violet)"><i class="shape s-formul"></i><div><b>Formül</b><span>Ezberlenecek bağıntılar.</span></div></li>
+      </ul>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>LaTeX kaynaklarından üretildi. Kaynağı değiştirince: <code class="tt">python3 tex/html_gen/build_html.py</code></span>
+    <button type="button" id="resetBtn">İlerlemeyi sıfırla</button>
+  </footer>
+</div>
+
+<div class="search" id="search" hidden>
+  <div class="search-panel" role="dialog" aria-label="Arama">
+    <input type="search" id="searchIn" placeholder="Konu, formül ya da kelime ara (ör. gradyan, Lagrange, küresel koordinat)" autocomplete="off">
+    <ol id="searchOut"></ol>
+    <p class="search-hint">Yukarı/aşağı ok ile seç, Enter ile git, Esc ile kapat.</p>
+  </div>
+</div>
+
+<script src="html/assets/search-index.js?v=ea06426e"></script>
+<script src="html/assets/app.js?v=720eb91e"></script>
+<script>
+(function () {
+  var PAGES = [{"src": "Konu_01_vektorler", "bolum": "vize", "viz": 8, "out": "konu-01-vektorler", "label": "Üç boyutlu koordinatlar ve vektörler", "hue": "#60A5FA", "desc": "Uzaklık, küre, vektör işlemleri; skaler, vektörel ve karma çarpım.", "group": "konu", "no": "1", "h2": 14, "gfx": 21, "soru": 44, "cevap": 44, "code": 0, "units": ["dik-koordinat-sistemi", "apsis-ordinat-ve-kot", "eksenlerin-sirasi-sag-el-kurali", "formul-nereden-geliyor", "orta-nokta", "tanim-ve-standart-denklem", "genel-denklem", "tam-kareye-tamamlama", "sorular", "vektor-nedir", "iki-noktadan-vektor-bitis-eksi-baslangic", "norm-vektorun-uzunlugu", "toplama-cikarma-sayiyla-carpma", "birim-vektor", "duzlemde-dogrultu", "standart-taban-vektorleri", "paralel-vektorler", "lineer-bilesim", "germe", "lineer-bagimsizlik", "taban", "tanim-iki-vektorden-bir-sayi", "aci-formulu-ve-nereden-geldigi", "isaret-ne-soyler-diklik-testi", "sorular-2", "golgenin-uzunlugu", "ne-ise-yarar", "determinant-nasil-acilir", "ozellikler-ve-sag-el-kurali", "alan", "uc-vektorden-bir-sayi", "hacim-neden-bu-sayi", "sik-yapilan-hatalar", "sinavda-adim-adim", "formul-ozeti", "kontrol-listesi"]}, {"src": "Konu_02_dogru_duzlem", "bolum": "vize", "viz": 8, "out": "konu-02-dogru-duzlem", "label": "Uzayda doğru ve düzlem denklemleri", "hue": "#F472B6", "desc": "Doğru ve düzlem denklemleri, açılar, uzaklıklar, kesişimler.", "group": "konu", "no": "2", "h2": 12, "gfx": 22, "soru": 51, "cevap": 51, "code": 0, "units": ["bir-nokta-ve-bir-yon", "uc-yazilis-vektorel-parametrik-kartezyen", "dogrultmanda-sifir-varsa", "iki-noktasi-verilen-dogru", "dort-durum", "paralel-olma-sarti", "dik-olma-sarti", "iki-dogru-arasindaki-aci", "kesisme-sinamasi", "formul-nereden-geliyor", "neden-dik-bir-vektor", "denklem-nereden-geliyor", "ne-yapar-katsayi-0-olursa-ne-olur", "verilen-bir-dogruya-dik-duzlem", "uc-noktasi-verilen-duzlem", "uc-durum-ve-ozel-hal-diklik", "paralel-ve-cakisik-olma-sarti", "dik-olma-sarti-2", "iki-duzlem-arasindaki-aci", "bir-noktanin-duzleme-uzakligi-formul-nereden-geliyor", "paralel-iki-duzlem-arasindaki-uzaklik", "uc-durum", "dik-olma-ve-paralel-olma-sarti", "kesim-noktasi", "dogru-ile-duzlem-arasindaki-aci", "yonu-ve-noktasi", "sik-yapilan-hatalar", "sinavda-adim-adim", "formul-ozeti", "kontrol-listesi"]}, {"src": "Konu_03_kuadratik_yuzeyler", "bolum": "vize", "viz": 5, "out": "konu-03-kuadratik-yuzeyler", "label": "Silindirler ve kuadratik yüzeyler", "hue": "#2DD4BF", "desc": "Denklemden yüzeyi tanıma, kesitlerle çizme.", "group": "konu", "no": "3", "h2": 12, "gfx": 23, "soru": 30, "cevap": 30, "code": 0, "units": ["denklem-nasil-yuzey-olur", "kesit-yuzeyi-dilimlemek", "kesitlerde-karsina-cikacak-egriler", "silindir-nasil-olusur", "eksik-harf-kurali", "dort-silindir-ve-kesitleri", "sorular", "tanim-ve-denklem", "genel-kesit", "yi-cekmek-ust-ve-alt-elipsoid", "sorular-2", "tek-kanatli-hiperboloid", "cift-kanatli-hiperboloid", "hiperbolu-dondurunce-ne-olur", "sorular-3", "tanim-ve-denklem-2", "kesitler", "ust-koni-ve-alt-koni", "koni-iki-hiperboloidin-arasindaki-sinirdir", "tanim-ve-denklem-3", "kesitler-2", "paraboloid-mi-koni-mi", "ters-duran-paraboloid", "karar-yontemi", "butun-yuzeyler-tek-tabloda", "tam-kareyle-standart-bicime-getirmek", "karekok-gorunce-kare-al-yarisini-tut", "tanima-tablosu", "iki-yuzey-nerede-bulusur", "sik-yapilan-hatalar", "sinavda-adim-adim", "kural-ve-formul-ozeti", "kontrol-listesi"]}, {"src": "Konu_04_vektor_fonksiyonlari", "bolum": "vize", "viz": 6, "out": "konu-04-vektor-fonksiyonlari", "label": "Vektör fonksiyonları ve uzay eğrileri", "hue": "#FBBF24", "desc": "Tanım kümesi, limit, süreklilik, eğriler, türev ve integral.", "group": "konu", "no": "4", "h2": 12, "gfx": 14, "soru": 48, "cevap": 48, "code": 0, "units": ["fikir-her-ana-bir-ok", "tanim-ve-bilesen-fonksiyonlari", "tanim-kumesi-uc-kumenin-ortak-kismi", "alti-islem", "ortogonal-fonksiyonlar", "norm", "fikir-ve-tanim", "limit-bilesen-bilesen-alinir", "limit-kurallari", "uc-kosul", "tam-deger-fonksiyonu", "parametrik-gosterim", "egriyi-tanimak-yi-yok-et", "dairesel-helis", "egrinin-yonu", "tanim-kiristen-tegete", "turev-almak-gereken-kurallar", "teget-vektor-ve-teget-dogru", "turev-kurallari", "katli-nokta-basit-egri-kapali-egri", "duzgun-ve-parcali-duzgun-egri", "belirsiz-integral-sabit-artik-bir-vektor", "baslangic-kosulundan-fonksiyonu-bulma", "belirli-integral", "sik-yapilan-hatalar", "sinavda-adim-adim", "formul-ozeti", "kontrol-listesi"]}, {"src": "Konu_05_egrilik_hareket", "bolum": "vize", "viz": 6, "out": "konu-05-egrilik-hareket", "label": "Yay uzunluğu, eğrilik ve uzayda hareket", "hue": "#A78BFA", "desc": "T, N, B çatısı, eğrilik, hız ve ivmenin bileşenleri.", "group": "konu", "no": "5", "h2": 9, "gfx": 14, "soru": 39, "cevap": 39, "code": 0, "units": ["fikir-egriyi-kucuk-kirislerle-olc", "formul-nereden-geliyor", "sorular", "kilometre-sayaci-yolu-olcen-fonksiyon", "fikir-egrinin-ustunde-yuruyen-bir-kose", "birim-teget-vektor", "asal-normal", "binormal-ve-frenet-uclusu", "kisa-yol-iki-turevin-vektorel-carpimi", "fikir-bir-metrede-ne-kadar-donuyorsun", "tanim", "hesap-formulleri-ve-nereden-geldikleri", "egrilik-cemberi", "hiz-surat-ivme", "ivmenin-teget-ve-normal-bilesenleri", "bilesenleri-hizli-hesaplamak", "sik-yapilan-hatalar", "sinavda-adim-adim", "formul-ozeti", "kontrol-listesi"]}, {"src": "Konu_06_limit_sureklilik", "bolum": "vize", "viz": 5, "out": "konu-06-limit-sureklilik", "label": "Çok değişkenli fonksiyonlar, limit ve süreklilik", "hue": "#FB923C", "desc": "Tanım kümesi, seviye eğrileri, yol testi, süreklilik.", "group": "konu", "no": "6", "h2": 12, "gfx": 15, "soru": 47, "cevap": 47, "code": 0, "units": ["baslamadan-once-bu-konuda-ne-ogreneceksin", "cok-degiskenli-fonksiyon", "tanim-kumesi-ve-goruntu-kumesi", "grafik-ve-seviye-egrileri", "limit-tanim", "limit-hesabi", "yol-testi-limitin-olmadigini-gostermek", "kutupsal-koordinat-ve-sikistirma", "sureklilik", "limit-sorusunda-hangi-yontem", "sinav-denemesi-coktan-secmeli-sorular", "sinav-ozeti"]}, {"src": "Konu_07_kismi_turev", "bolum": "vize", "viz": 5, "out": "konu-07-kismi-turev", "label": "Kısmi türevler, diferansiyel ve lineer yaklaşım", "hue": "#22D3EE", "desc": "Kısmi türev, Schwarz teoremi, tam diferansiyel, hata sınırı.", "group": "konu", "no": "7", "h2": 12, "gfx": 12, "soru": 49, "cevap": 49, "code": 0, "units": ["baslamadan-once-bu-konuda-ne-ogreneceksin", "kismi-turev", "geometrik-anlam-kesit-egrisinin-egimi", "yuksek-mertebeden-kismi-turevler", "turevlenebilirlik", "lineerlestirme-ve-teget-duzlem", "lineer-yaklasimda-hata", "tam-diferansiyel", "diferansiyelle-yaklasik-hesap-ve-yuzde-degisim", "hangi-soruda-hangi-islem", "sinav-denemesi-coktan-secmeli-sorular", "sinav-ozeti"]}, {"src": "Konu_08_zincir_kurali", "bolum": "vize", "viz": 6, "out": "konu-08-zincir-kurali", "label": "Zincir kuralı ve kapalı fonksiyonların türevi", "hue": "#F87171", "desc": "Ağaç diyagramı, dört durum, kapalı türev.", "group": "konu", "no": "8", "h2": 11, "gfx": 14, "soru": 36, "cevap": 36, "code": 0, "units": ["tek-degiskende-zincir-kurali", "iki-ara-degisken-varsa-etkiler-toplanir", "kural-nereden-geliyor", "agac-nasil-cizilir", "durum-1-iki-ara-degisken", "durum-2-uc-ara-degisken", "iki-ara-iki-bagimsiz-degisken", "durum-3-uc-ara-iki-bagimsiz-degisken", "durum-4-tek-ara-degisken", "genel-hal", "bir-harf-hem-ara-hem-bagimsiz-degiskense", "kritik-nokta-birinci-turev-de-ayni-harflere-baglidir", "ikinci-turev-formulunu-cikaralim", "kutupsal-koordinatlarda-turevler", "neden-degisken-degistiririz", "kisa-yol", "acik-ve-kapali-fonksiyon", "iki-degiskende-formul", "uc-degiskende-formul", "adim-adim-yontem-ve-sorular", "sik-yapilan-hatalar", "sinavda-adim-adim", "formul-ozeti", "kontrol-listesi"]}, {"src": "Konu_09_yonlu_turev_gradyan", "bolum": "final", "viz": 6, "out": "konu-09-yonlu-turev-gradyan", "label": "Yönlü türev, gradyan ve teğet düzlem", "hue": "#34D399", "desc": "Bir doğrultudaki değişim hızı, en hızlı artış, normal doğru.", "group": "konu", "no": "9", "h2": 10, "gfx": 16, "soru": 34, "cevap": 34, "code": 0, "units": ["kismi-turev-iki-yon-bilir-bize-hepsi-gerek", "formul-nereden-geliyor", "neden-mutlaka-birim-vektor", "limitle-tanim", "yuzey-uzerinde-gorunusu", "sorular", "noktadan-noktaya", "dogrultu-kosinusleriyle", "duzlemde-aciyla", "yonlu-turevin-alabilecegi-degerler", "gradyan-seviye-egrisine-diktir", "sorular-2", "gradyan-yuzeye-neden-dik", "denklemler", "sorular-3", "ayni-formul-hazir-normal", "teget-duzlem-ne-zaman-bir-eksene-paraleldir", "sorular-4", "sik-yapilan-hatalar", "sinavda-adim-adim", "formul-ozeti", "kontrol-listesi"]}, {"src": "Konu_10_taylor_yerel_ekstremum", "bolum": "final", "viz": 5, "out": "konu-10-taylor-yerel-ekstremum", "label": "İki değişkenli Taylor açılımı ve yerel ekstremum", "hue": "#E879F9", "desc": "Taylor polinomu, kritik nokta, ikinci türev testi.", "group": "konu", "no": "10", "h2": 11, "gfx": 16, "soru": 29, "cevap": 29, "code": 0, "units": ["baslamadan-once-bu-konuda-ne-ogreneceksin", "tek-degiskenden-baslayalim", "iki-degiskenli-taylor-formulu", "orijin-civarinda-acilim", "noktasi-civarinda-acilim", "yerel-ekstremum-tanimlar", "gerekli-kosul-ve-kritik-nokta", "ikinci-turev-testi", "hangi-soruda-hangi-islem", "sinav-denemesi-coktan-secmeli-sorular", "sinav-ozeti"]}, {"src": "Konu_11_mutlak_ekstremum_lagrange", "bolum": "final", "viz": 5, "out": "konu-11-mutlak-ekstremum-lagrange", "label": "Mutlak ekstremum, optimizasyon ve Lagrange çarpanları", "hue": "#818CF8", "desc": "Kapalı bölge taraması, en kısa uzaklık, kısıtlı ekstremum.", "group": "konu", "no": "11", "h2": 10, "gfx": 19, "soru": 36, "cevap": 36, "code": 0, "units": ["tanim", "tek-degiskenden-isinma", "kapali-ve-sinirli-bolge", "aday-nereden-cikar", "bir-kenari-tek-degiskene-indirmek", "ucgen-bolge", "dikdortgen-bolge", "disk-ve-egri-kenarlar", "fikir-uzakligin-karesini-kucult", "koni-duzlem-paraboloid", "fikir-iki-uc-da-hareketli", "soru-degisti-yalniz-patikada-yuru", "gradyan-yorumu-iki-ok-paralel", "formul-ve-nereden-geldigi", "sistemi-cozme-sirasi", "cember-ve-elips-kisiti", "kapali-bolgenin-sinirinda-lagrange", "uc-degisken", "sozden-denkleme", "sicak-su-tanki", "ustu-acik-tank", "sik-yapilan-hatalar", "sinavda-adim-adim", "formul-ozeti", "kontrol-listesi"]}, {"src": "Konu_12_iki_katli_integral", "bolum": "final", "viz": 5, "out": "konu-12-iki-katli-integral", "label": "İki katlı integral ve bölge tipleri", "hue": "#FACC15", "desc": "Fubini, düşey ve yatay bölge, sırayı değiştirme.", "group": "konu", "no": "12", "h2": 11, "gfx": 21, "soru": 34, "cevap": 34, "code": 0, "units": ["baslamadan-once-bu-konuda-ne-ogreneceksin", "iki-katli-integralin-tanimi", "dikdortgen-bolgede-hesap-fubini-teoremi", "dusey-bolge", "yatay-bolge", "iki-katli-integralle-alan", "iki-katli-integralin-ozellikleri", "integrasyon-sirasini-degistirme", "dusey-mi-yatay-mi-karar-tablosu", "sinav-denemesi-coktan-secmeli-sorular", "sinav-ozeti"]}, {"src": "Konu_13_jakobiyen_kutupsal", "bolum": "final", "viz": 5, "out": "konu-13-jakobiyen-kutupsal", "label": "Değişken dönüşümü, Jakobiyen ve kutupsal koordinatlar", "hue": "#38BDF8", "desc": "Bölge dönüşümü, Jakobiyen, kutupsal integral.", "group": "konu", "no": "13", "h2": 11, "gfx": 20, "soru": 30, "cevap": 30, "code": 0, "units": ["baslamadan-once-bu-konuda-ne-ogreneceksin", "bolge-donusumu", "jakobiyen-determinanti", "neden-mutlak-deger", "ters-donusumun-jakobiyeni", "iki-katli-integralde-degisken-donusumu", "kutupsal-koordinatlar", "elips-once-daireye-cevir", "hangi-donusum-karar-tablosu", "sinav-denemesi-coktan-secmeli-sorular", "sinav-ozeti"]}, {"src": "Konu_14_alan_hacim_kutle", "bolum": "final", "viz": 4, "out": "konu-14-alan-hacim-kutle", "label": "İki katlı integralin uygulamaları: alan, hacim, kütle", "hue": "#A3E635", "desc": "Eğriler arası ve kutupsal alan, yüzey altı hacim, levha kütlesi.", "group": "konu", "no": "14", "h2": 8, "gfx": 24, "soru": 34, "cevap": 34, "code": 0, "units": ["tek-fikir-uc-uygulama", "formul-ve-anlami", "sorular", "ne-demek", "kardioid", "yonca-gul-egrisi", "kutupsal-egrinin-sinirladigi-alan", "hesapta-gereken-iki-ozdeslik", "simetri-kullanimi", "sorular-2", "ince-sutunlar", "cismi-okumak-taban-duvar-cati", "sorular-3", "yogunluk-nedir", "orantili-sozunu-formule-cevirmek", "sorular-4", "sik-yapilan-hatalar", "sinavda-adim-adim", "kural-ve-formul-ozeti", "kontrol-listesi"]}, {"src": "Konu_15_agirlik_merkezi_eylemsizlik", "bolum": "final", "viz": 5, "out": "konu-15-agirlik-merkezi-eylemsizlik", "label": "Ağırlık merkezi, Pappus teoremi ve eylemsizlik momenti", "hue": "#FB7185", "desc": "Levhanın denge noktası, dönel cisim hacmi, dönme direnci.", "group": "konu", "no": "15", "h2": 8, "gfx": 20, "soru": 33, "cevap": 33, "code": 0, "units": ["tek-integral-uc-agirlik", "tahterevalliden-baslayalim", "duzlemde-iki-yon-iki-ortalama", "levhaya-gecis-toplam-integrale-donusur", "homojen-levha-yogunluk-sadelesir", "yogunluk-degisirse-merkez-kayar", "simetri-kurali", "sorular", "parcalardan-olusan-levha", "teorem-ne-soyluyor", "neden-dogru", "tek-taraf-sarti-neden-var", "sorular-2", "uzakligin-karesi-nereden-geliyor", "levhanin-eylemsizlik-momenti", "b", "eksenlerden-baska-bir-dogruya-gore", "sorular-3", "sik-yapilan-hatalar", "sinavda-adim-adim", "kural-ve-formul-ozeti", "kontrol-listesi"]}, {"src": "Konu_16_uc_katli_integral", "bolum": "final", "viz": 7, "out": "konu-16-uc-katli-integral", "label": "Üç katlı integral, küresel ve silindirik koordinatlar", "hue": "#60A5FA", "desc": "Ardışık integral, sınır yazma, koordinat dönüşümleri.", "group": "konu", "no": "16", "h2": 11, "gfx": 17, "soru": 30, "cevap": 30, "code": 0, "units": ["baslamadan-once-bu-konuda-ne-ogreneceksin", "uc-katli-integral-nedir", "kutu-uzerinde-ardisik-integral", "genel-bolge-alt-yuzey-ust-yuzey-izdusum", "uc-katli-integralde-degisken-donusumu", "kuresel-koordinatlar", "kureselde-sinir-yazma-ve-sorular", "silindirik-koordinatlar", "hangi-koordinat-karar-tablosu", "sinav-denemesi-coktan-secmeli-sorular", "sinav-ozeti"]}, {"src": "Konu_17_uc_katli_uygulamalar", "bolum": "final", "viz": 5, "out": "konu-17-uc-katli-uygulamalar", "label": "Üç katlı integralin uygulamaları", "hue": "#F472B6", "desc": "Hacim, kütle, ağırlık merkezi, eylemsizlik; hangi koordinat ne zaman.", "group": "konu", "no": "17", "h2": 8, "gfx": 16, "soru": 26, "cevap": 26, "code": 0, "units": ["tek-kalip-dort-soru", "alinca-ne-olur", "ust-eksi-alt-nereden-geliyor", "kurenin-ve-yarim-kurenin-hacmi", "sorular", "secim-tablosu", "uc-soruda-karar", "ayni-cisim-uc-koordinatta", "formul-nereden-geliyor", "orantili-cumlesini-formule-cevirmek", "sorular-2", "merkezde-yogunluk-sonsuz-kutle-neden-sonlu", "uc-yonde-agirlikli-ortalama", "simetriyle-uc-integral-bire-iner", "sorular-3", "kutle-carpi-uzakligin-karesi", "yedi-moment-arasindaki-bag", "sorular-4", "sik-yapilan-hatalar", "sinavda-adim-adim", "kural-ve-formul-ozeti", "kontrol-listesi"]}, {"src": "Konu_18_egrisel_integral", "bolum": "final", "viz": 6, "out": "konu-18-egrisel-integral", "label": "Skaler alanların eğrisel integrali", "hue": "#2DD4BF", "desc": "Yay uzunluğuna göre integral, tel uzunluğu ve kütlesi.", "group": "konu", "no": "18", "h2": 8, "gfx": 18, "soru": 29, "cevap": 29, "code": 0, "units": ["skaler-alan", "iki-resim-tel-ve-perde", "once-elle-toplayalim", "tanim", "nereden-geliyor", "hesap-formulu", "parametre-hazir-degilse", "sorular", "duzlemde-parametrik", "kartezyen", "kartezyenin-esi", "kutupsal", "hangi-yolu-secmeli", "uc-ozellik", "yon-ve-hiz-sonucu-degistirmez", "parcali-egri", "tek-kalip-dort-soru", "uzunluk-ve-kutle", "agirlik-merkezi-ve-eylemsizlik", "sik-yapilan-hatalar", "sinavda-adim-adim", "kural-ve-formul-ozeti", "kontrol-listesi"]}, {"src": "Konu_19_vektor_alanlari_is", "bolum": "final", "viz": 7, "out": "konu-19-vektor-alanlari-is", "label": "Vektör alanları, eğrisel integral ve iş", "hue": "#FBBF24", "desc": "Gradyan, diverjans, rotasyonel, korunumlu alan, kuvvetin işi.", "group": "konu", "no": "19", "h2": 11, "gfx": 9, "soru": 28, "cevap": 28, "code": 0, "units": ["tanimlar", "bir-vektor-alani-nasil-cizilir", "nabla", "sezgi-kucuk-kutuya-giren-ve-cikan", "formul-nereden-geliyor", "sayiyla-gorelim", "sezgi-suya-birakilan-cark", "duzlemde-tek-sayi", "uzayda-determinant-acilimi", "sorular", "her-zaman-sifir-cikan-iki-bileske", "tanim", "test-rotasyonel-sifir-mi", "potansiyeli-adim-adim-bulmak", "sezgi-yalniz-yol-yonundeki-itme-sayilir", "once-elle-toplayalim", "formul-nereden-geliyor-2", "uc-adimli-hesap", "yazilisi", "skaler-integralden-farki-yon-onemlidir", "sorular-2", "sonuc-ne-zaman-yola-baglidir", "korunumlu-alanda-yalniz-uclar-onemlidir", "sabit-kuvvetten-degisken-kuvvete", "sorular-3", "sik-yapilan-hatalar", "sinavda-adim-adim", "kural-ve-formul-ozeti", "kontrol-listesi"]}];
+  var PLAN = [];
+  var S = window.BZStore;
+  var MARK = { 'formul-karti': 'ƒ', 'soru-bankasi': 'S' };
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function doneCount(p) {
+    var n = 0;
+    p.units.forEach(function (id) { if (S.get('done:' + (p.group === 'konu' ? 'konu' : p.out) + ':' + id, false)) n++; });
+    return n;
+  }
+  var total = 0, totalDone = 0, sums = { soru: 0, gfx: 0, cevap: 0, viz: 0 };
+  function card(p) {
+    var d = doneCount(p), pct = p.units.length ? Math.round(d / p.units.length * 100) : 0;
+    if (p.out !== 'konu-tumu') { total += p.units.length; totalDone += d; ['soru', 'gfx', 'cevap', 'viz'].forEach(function (k) { sums[k] += p[k] || 0; }); }
+    var meta = [];
+    if (p.h2 > 1) meta.push(p.h2 + ' bölüm');
+    if (p.soru) meta.push(p.soru + ' soru');
+    if (p.gfx) meta.push(p.gfx + ' şekil');
+    if (p.viz) meta.push(p.viz + ' etkileşimli');
+    var mark = p.group === 'sinav' ? MARK[p.out] : p.no;
+    var wide = p.out === 'konu-tumu' ? ' wide' : '';
+    return '<article class="card' + wide + '" style="--hue:' + p.hue + ';--p:' + pct + '">' +
+      '<div class="card-top"><span class="badge">' + esc(mark) + '</span><a class="pdf" href="pdf/' + p.src + '.pdf" title="Aynı içeriğin PDF hâli">PDF</a></div>' +
+      '<h3><a href="html/' + p.out + '.html">' + esc(p.label) + '</a></h3><p>' + esc(p.desc) + '</p>' +
+      '<div class="meta">' + meta.map(function (m) { return '<span>' + m + '</span>'; }).join('') + '</div>' +
+      '<div class="prog"><i><b></b></i>' + d + '/' + p.units.length + '</div></article>';
+  }
+  function bekleyen(p) {
+    return '<article class="card bekliyor" style="--hue:' + p.hue + '"><div class="card-top"><span class="badge">' + esc(p.no) + '</span><span class="pdf">Hazırlanıyor</span></div>' +
+      '<h3>' + esc(p.label) + '</h3><p>' + esc(p.desc) + '</p></article>';
+  }
+  function grup(id, b) {
+    var l = PAGES.filter(function (p) { return p.bolum === b; }).map(function (p) { return [+p.no, card(p)]; })
+      .concat(PLAN.filter(function (p) { return p.bolum === b; }).map(function (p) { return [+p.no, bekleyen(p)]; }));
+    l.sort(function (x, y) { return x[0] - y[0]; });
+    document.getElementById(id).innerHTML = l.map(function (x) { return x[1]; }).join('');
+  }
+  ["vize", "final"].forEach(function (b) { grup('g_' + b, b); });
+  var ek = PAGES.filter(function (p) { return p.group === 'sinav' || p.out === 'konu-tumu'; });
+  document.getElementById('gSinav').innerHTML = ek.map(card).join('');
+  document.getElementById('sinavSec').hidden = !ek.length;
+
+  var st = [
+    [sums.soru, 'soru', '#FBBF24'], [sums.cevap, 'çözüm kutusu', '#34D399'],
+    [sums.gfx, 'şekil ve grafik', '#60A5FA'], [sums.viz, 'etkileşimli arayüz', '#F472B6']
+  ];
+  document.getElementById('stats').innerHTML = st.map(function (s) {
+    return '<div class="stat" style="--sc:' + s[2] + '"><b>' + s[0] + '</b><span>' + s[1] + '</span></div>';
+  }).join('');
+
+  var pctAll = total ? Math.round(totalDone / total * 100) : 0;
+  document.getElementById('ovRing').style.setProperty('--p', pctAll);
+  document.getElementById('ovPct').textContent = '%' + pctAll;
+  if (totalDone) document.getElementById('ovTxt').textContent = totalDone + ' / ' + total + ' başlık çalışıldı';
+
+  var last = S.get('last', null);
+  if (last && last.p) {
+    var r = document.getElementById('resume');
+    var lp = PAGES.filter(function (p) { return p.out === last.p; })[0];
+    if (lp) r.style.setProperty('--accent', lp.hue);
+    r.href = 'html/' + last.p + '.html' + (last.id ? '#' + last.id : '');
+    r.querySelector('b').textContent = last.l;
+    r.querySelector('em').textContent = (last.t ? last.t + ', ' : '') + 'sayfanın %' + (last.pct || 0) + '\'i okundu';
+    r.hidden = false;
+  }
+  document.getElementById('heroSearch').addEventListener('click', function () { window.BZOpenSearch(); });
+  document.getElementById('resetBtn').addEventListener('click', function () {
+    if (!confirm('Bütün "çalıştım" işaretleri ve kaldığın yer silinsin mi?')) return;
+    try { Object.keys(localStorage).forEach(function (k) { if (/^muhmat:(done|last|quiz)/.test(k)) localStorage.removeItem(k); }); } catch (e) {}
+    location.reload();
+  });
+})();
+</script>
+</body>
+</html>

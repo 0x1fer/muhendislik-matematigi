@@ -1,0 +1,6 @@
+# Kaynaklar ve araçlar yalnız bilgisayarda durur
+tex/
+araclar/
+__pycache__/
+*.log
+*.aux
