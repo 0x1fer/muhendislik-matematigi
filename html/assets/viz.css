@@ -774,3 +774,86 @@
   .k19-pg { grid-template-columns: minmax(0, 1fr); }
   .k19-det .k1-det, .k19-det .k1-isr { grid-template-columns: repeat(3, 70px); }
 }
+
+/* Konu 20 arayüzleri; ortak biçimler konu01.css (.ak, .uz, .k1-sat) içinde. */
+.k20-seg .viz-seg { flex-wrap: wrap; max-width: 100%; }
+.k20-seg .viz-seg button { white-space: nowrap; }
+.k20-seg + .k20-seg { margin-top: 8px; }
+.k20-tab { width: 100%; border-collapse: collapse; font-size: 14.5px; margin: 0 0 10px; }
+.k20-tab td { padding: 5px 4px; border-bottom: 1px solid var(--border); background: none; vertical-align: top; }
+.k20-tab td:last-child { text-align: right; font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.k20-tab tr.vur td { color: var(--accent-text); }
+.k20-tab .ar { color: var(--k-yesil); } .k20-tab .ek { color: var(--k-vurgu); }
+.k20-m { display: inline-block; width: 11px; height: 11px; border-radius: 3px; background: var(--r); margin-right: 7px; vertical-align: -1px; }
+.k20-svg { display: block; width: 100%; height: auto; margin: 4px 0 10px; }
+.k20-svg text { font: 500 12.5px var(--f-body); fill: var(--text-2); }
+.k20-svg .ek { stroke: var(--text-3); stroke-width: 1.2; fill: none; }
+.k20-svg .so { stroke: var(--r); stroke-width: 1.2; stroke-opacity: .35; fill: none; }
+.k20-svg .ck { stroke: var(--r); stroke-width: 2.4; fill: none; stroke-linejoin: round; }
+.k20-svg .nk { fill: var(--r); stroke: var(--bg-2); stroke-width: 1.5; }
+.k20-lej { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--text-2); margin-top: 10px; }
+.k20-lej span::before { content: ''; display: inline-block; width: 14px; height: 3px; border-radius: 2px; background: var(--r); margin-right: 6px; vertical-align: middle; }
+.k20-pg { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.k20-pg .k1-sat { gap: 3px; } .k20-pg .k1-sat li { padding: 4px 10px; } .k20-pg .k1-sat .ak-h { line-height: 1.5; }
+.k20-f { font-weight: 650; font-size: 16px; line-height: 1.9; margin: 0 0 10px; }
+.k20-t { color: var(--r); background: color-mix(in srgb, var(--r) 14%, transparent); border-radius: 6px; padding: 2px 7px; white-space: nowrap; }
+@media (max-width: 760px) {
+  .k20-pg { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Konu 21 arayüzleri; ortak biçimler konu01.css (.ak, .uz) içinde. */
+.k21-seg .viz-seg { flex-wrap: wrap; max-width: 100%; }
+.k21-seg .viz-seg button { white-space: nowrap; }
+.k21-d { display: flex; gap: 12px; align-items: center; margin: 0 0 8px; font-size: 13.5px; color: var(--text-2); }
+.k21-d svg { flex: 0 0 112px; width: 112px; height: auto; }
+.k21-d rect.b { fill: color-mix(in srgb, var(--k-ana) 12%, transparent); stroke: var(--k-ana); stroke-width: 1.2; }
+.k21-d rect.p { fill: color-mix(in srgb, var(--k-turuncu) 55%, transparent); stroke: var(--k-turuncu); stroke-width: 1.4; }
+.k21-d text { font: italic 600 12px var(--f-body); fill: var(--text-2); text-anchor: middle; dominant-baseline: central; }
+.k21-c { display: grid; gap: 6px; margin: 8px 0; }
+.k21-c > div { display: grid; grid-template-columns: 74px minmax(0, 1fr) 46px; gap: 8px; align-items: center; font-size: 13.5px; color: var(--text-2); }
+.k21-c i { display: block; height: 13px; border-radius: 6px; background: var(--r); min-width: 2px; }
+.k21-c b { color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
+.k21-t { width: 100%; border-collapse: collapse; font-size: 14.5px; margin: 8px 0; }
+.k21-t td { padding: 5px 4px; border-bottom: 1px solid var(--border); background: none; }
+.k21-t td:last-child { text-align: right; font-weight: 650; white-space: nowrap; }
+.k21-e { width: 100%; height: auto; display: block; margin: 6px 0; }
+.k21-e path { fill: none; stroke: var(--k-ana); stroke-width: 2; }
+.k21-e path.ek { stroke: var(--text-3); stroke-width: 1; }
+.k21-e path.al { fill: color-mix(in srgb, var(--k-yesil) 24%, transparent); stroke: none; }
+.k21-e circle { fill: var(--k-vurgu); stroke: var(--bg-2); stroke-width: 1.5; }
+.k21-e text { font: 500 11.5px var(--f-body); fill: var(--text-2); text-anchor: middle; }
+.k21-lej { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--text-2); margin-top: 8px; }
+.k21-lej span::before { content: ''; display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--r); margin-right: 6px; vertical-align: -1px; }
+.k21-ag .uz-s, .k21-ag .uz-ek, .k21-ag .uz-iz { display: none; }
+
+/* Konu 22 arayüzleri; ortak biçimler konu01.css (.ak, .uz) içinde. */
+.k22-seg { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+.k22-seg .viz-seg { flex-wrap: wrap; max-width: 100%; }
+.k22-seg .viz-seg button { white-space: nowrap; }
+.k22-kutu { display: block; width: 100%; max-height: 400px; height: auto; }
+.k22-kutu rect { fill: color-mix(in srgb, var(--k-ana) 11%, transparent); stroke: var(--k-ana); stroke-width: 1.6; }
+.k22-kutu rect.sec { fill: color-mix(in srgb, var(--k-turuncu) 20%, transparent); stroke: var(--k-turuncu); stroke-width: 2.4; }
+.k22-kutu .kenar { stroke: var(--k-yesil); stroke-width: 3.4; fill: none; }
+.k22-kutu .ic { stroke: var(--text-3); stroke-width: 1.4; stroke-dasharray: 5 5; }
+.k22-kutu .ok { stroke: var(--r); stroke-width: 3; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.k22-kutu text { font: 650 16px var(--f-body); fill: var(--r, var(--text)); text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--bg-2); stroke-width: 4px; stroke-linejoin: round; }
+.k22-kutu text.top { --r: var(--text); font-size: 20px; font-weight: 750; }
+.k22-kutu text.ad { --r: var(--text-2); font-size: 14px; font-weight: 500; }
+.k22-t { width: 100%; border-collapse: collapse; font-size: 14.5px; margin: 8px 0 12px; }
+.k22-t td { padding: 5px 4px; border-bottom: 1px solid var(--border); background: none; }
+.k22-t td:last-child { text-align: right; font-weight: 650; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.k22-t tr.son td { border-bottom: 0; font-weight: 750; }
+.k22-lej { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--text-2); margin-top: 8px; }
+.k22-lej span::before { content: ''; display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--r); margin-right: 6px; vertical-align: -1px; }
+.k22-c { display: grid; gap: 6px; margin: 8px 0 12px; }
+.k22-c > div { display: grid; grid-template-columns: 58px minmax(0, 1fr) 62px; gap: 8px; align-items: center; font-size: 13.5px; color: var(--text-2); }
+.k22-c i { display: block; height: 13px; border-radius: 6px; background: var(--r); }
+.k22-c b { color: var(--text); text-align: right; font-variant-numeric: tabular-nums; }
+.k22-d .uz-s, .k22-d .uz-ek, .k22-d .uz-iz { display: none; }
+.k22-soru { font-size: 16.5px; line-height: 1.55; padding: 14px 16px; border: 1px solid var(--border-2); border-radius: 10px; background: var(--surface-2); margin: 12px 0; }
+.k22-yol { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.k22-yol li { padding: 7px 11px; border-left: 3px solid var(--k-yesil); background: color-mix(in srgb, var(--k-yesil) 9%, transparent); border-radius: 0 8px 8px 0; font-size: 14.5px; line-height: 1.5; margin: 0; }
+.k22-adim { font-weight: 700; margin: 4px 0 8px; }
+.k22-sec { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.k22-yanlis { padding: 8px 11px; border-left: 3px solid var(--k-vurgu); background: color-mix(in srgb, var(--k-vurgu) 9%, transparent); border-radius: 0 8px 8px 0; font-size: 14.5px; }
+.k22-tek { grid-template-columns: minmax(0, 560px); }

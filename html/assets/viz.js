@@ -12260,3 +12260,1603 @@
 
   V.k19 = { ALAN, kutuHesap, ROT, rotKareler, POT, YOL, yolIs, IKI, usYol, ikiIs, HEL, HF, topla }; // tex/dogrula/konu19.py bunları okur
 })();
+
+/* Konu 20 arayüzleri: seviyeYol, delikTur, potAdim, kareBol, sinirTur, alanTara */
+(function () {
+  'use strict';
+  const V = window.BZV;
+  const { el, A } = V;
+  const { say, m, kat, top, cik, boy, nok } = A;
+  const PI = Math.PI;
+  const { sin, cos, hypot, abs, min, max, round, sqrt } = Math;
+  const f1 = (x) => (+x).toFixed(1);
+  const satir = (c, cls) => {
+    const r = el('div', cls || 'viz-row ak-sat');
+    c.append(r);
+    return r;
+  };
+  const secici = (c, ad, l, ilk, fn) => A.secim(satir(c, 'viz-row ak-sat k20-seg'), ad, l, ilk, fn);
+  const iki = (c) => {
+    const g = el('div', 'ak-iki');
+    const sol = el('div', 'viz-stage ak-sahne');
+    const sag = A.canli();
+    g.append(sol, sag);
+    c.append(g);
+    return [sol, sag];
+  };
+  const isr = (x) => (x > 1e-9 ? 'ar' : x < -1e-9 ? 'ek' : '');
+  const tablo = (s) => `<table class="k20-tab"><tbody>${s.map(([a, b, v, k]) => `<tr${v ? ' class="vur"' : ''}><td>${a}</td><td class="${k || ''}">${b}</td></tr>`).join('')}</tbody></table>`;
+  const lejant = (c, l) => {
+    const d = el('div', 'k20-lej');
+    c.append(d);
+    const yaz = (q) => (d.innerHTML = q.map(([r, t]) => `<span class="r-${r}">${t}</span>`).join(''));
+    yaz(l);
+    return yaz;
+  };
+  const oklar = (F, x, y, k, atla) => {
+    const L = [];
+    for (let i = x[0]; i <= x[1]; i++)
+      for (let j = y[0]; j <= y[1]; j++) {
+        if (atla && atla(i, j)) continue;
+        const u = kat(k, F(i, j));
+        if (boy(u) > 0.02) L.push({ t: 'vektor', a: [i, j], u, renk: 'gri', ince: true });
+      }
+    return L;
+  };
+  const tutamac = (p, renk, tut) => ({ t: 'vektor', a: p, u: [0, 0], renk, tut });
+  // oranı (0–1) yürüten düğme; hareket azaltılmışsa sekiz adımda atlar
+  function yurut(ust, yazi, oku, yaz, sn) {
+    let id = 0;
+    let bek = 0;
+    const d = A.dugme(ust, yazi, () => {
+      if (id || bek) return dur();
+      let t = oku() >= 1 - 1e-9 ? 0 : oku();
+      yaz(t);
+      d.textContent = 'Durdur';
+      if (A.azalt()) {
+        const adim = () => {
+          t = min(1, t + 0.125);
+          yaz(t);
+          if (t < 1 - 1e-9 && d.isConnected) bek = setTimeout(adim, 900);
+          else dur();
+        };
+        bek = setTimeout(adim, 900);
+        return;
+      }
+      let eski = performance.now();
+      const adim = (z) => {
+        t = min(1, t + max(0, z - eski) / (1000 * sn));
+        eski = max(eski, z);
+        yaz(t);
+        if (t < 1 - 1e-9 && d.isConnected) id = requestAnimationFrame(adim);
+        else dur();
+      };
+      id = requestAnimationFrame(adim);
+    }, 'primary');
+    function dur() {
+      cancelAnimationFrame(id);
+      clearTimeout(bek);
+      id = bek = 0;
+      d.textContent = yazi;
+    }
+    return dur;
+  }
+  // kirişlerle eğrisel integral: F(orta)·Δr
+  const egriInt = (F, r, a, b, n) => {
+    let s = 0;
+    let p = r(a);
+    for (let i = 1; i <= n; i++) {
+      const q = r(a + ((b - a) * i) / n);
+      const o = r(a + ((b - a) * (i - 0.5)) / n);
+      s += nok(F(o[0], o[1]), cik(q, p));
+      p = q;
+    }
+    return s;
+  };
+
+  // ================================================================ 1) seviye eğrileri arasında iki yol
+  const SY = {
+    cukur: { ad: '∇f, f = x² + y²', F: (x, y) => [2 * x, 2 * y], k: 0.1, f: (x, y) => x * x + y * y, d: 0 },
+    girdap: { ad: 'Girdap −y i + x j', F: (x, y) => [-y, x], k: 0.3, d: 2, dy: '1 − (−1) = 2' },
+    kayma: { ad: 'y i', F: (x, y) => [y, 0], k: 0.3, d: -1, dy: '0 − 1 = −1' },
+  };
+  V.reg.seviyeYol = function (host) {
+    const c = A.kart(host, 'İki uç arasında iki yol: biçimini değiştir');
+    const P0 = [-3, 0];
+    const P1 = [1, 0];
+    let k = 'cukur';
+    let t = 1;
+    let hangi = 'c1';
+    const M = { c1: [-1, 2], c2: [-1, -2] };
+    secici(c, 'Alan', Object.entries(SY).map(([b, q]) => [b, q.ad]), k, (b) => {
+      k = b;
+      ciz();
+    });
+    const [sol, sag] = iki(c);
+    const D = V.Duzlem(sol, { x: [-4.4, 4.4], y: [-3.6, 3.6], enCok: 430, aciklama: 'A noktasından B noktasına iki yol' });
+    const secYol = secici(c, 'Kaydırıcılar hangi yolu büksün?', [['c1', 'C₁’i bük'], ['c2', 'C₂’yi bük']], hangi, (b) => {
+      hangi = b;
+      esle();
+    });
+    const kay = satir(c, 'ak-kaylar uc');
+    const Kx = A.kaydir(kay, 'Orta noktanın x’i', { min: -4, max: 4, step: 0.25, val: -1 }, (v) => ((M[hangi][0] = v), ciz()));
+    const Ky = A.kaydir(kay, 'Orta noktanın y’si', { min: -3.25, max: 3.25, step: 0.25, val: 2 }, (v) => ((M[hangi][1] = v), ciz()));
+    const Kt = A.kaydir(kay, 'Yolun ne kadarı?', { min: 0, max: 1, step: 0.01, val: t, yaz: (v) => '%' + round(100 * v) }, (v) => {
+      dur();
+      t = v;
+      ciz();
+    });
+    const dur = yurut(satir(c), 'Yolları yürüt', () => t, (v) => {
+      t = v;
+      Kt.set(v);
+      ciz();
+    }, 5);
+    const esle = () => {
+      Kx.set(M[hangi][0]);
+      Ky.set(M[hangi][1]);
+    };
+    const yol = (q) => (s) => top(top(kat((1 - s) * (1 - 2 * s), P0), kat(4 * s * (1 - s), q)), kat(s * (2 * s - 1), P1));
+    const tut = (b) => (p) => {
+      M[b] = [max(-4, min(4, round(p[0] * 4) / 4)), max(-3.25, min(3.25, round(p[1] * 4) / 4))];
+      if (hangi !== b) secYol((hangi = b));
+      esle();
+      ciz();
+    };
+    function ciz() {
+      const q = SY[k];
+      const L = oklar(q.F, [-4, 4], [-3, 3], q.k);
+      if (q.f)
+        [1, 2, 3, 4].forEach((r) => {
+          L.push({ t: 'egri', f: (s) => [r * cos(s), r * sin(s)], s: [0, 2 * PI], renk: 'mor', ince: true, kesik: true });
+          if (r < 4) L.push({ t: 'etiket', p: [r * 0.77, r * 0.64], ad: String(r * r), renk: 'mor' });
+        });
+      const W = {};
+      [['c1', 'mavi', 'C₁'], ['c2', 'turuncu', 'C₂']].forEach(([b, renk, ad]) => {
+        const r = yol(M[b]);
+        L.push({ t: 'egri', f: r, s: [0, 1], n: 60, renk, kesik: true, ince: true });
+        if (t > 0.005) L.push({ t: 'egri', f: r, s: [0, t], n: 60, renk });
+        L.push({ t: 'nokta', p: M[b], renk, r: 6, ad }, tutamac(M[b], renk, tut(b)));
+        if (t > 0.005 && t < 0.995) L.push({ t: 'nokta', p: r(t), renk: 'kirmizi', r: 4.5 });
+        W[b] = [egriInt(q.F, r, 0, t, 400), egriInt(q.F, r, 0, 1, 800), r(t)];
+      });
+      L.push({ t: 'nokta', p: P0, renk: 'kirmizi', r: 4.5, ad: 'A', yon: [-1, 1] }, { t: 'nokta', p: P1, renk: 'kirmizi', r: 4.5, ad: 'B', yon: [1, 1] });
+      D.ciz(L);
+      const [a, b] = [W.c1, W.c2];
+      const fark = a[1] - b[1];
+      const es = abs(fark) < 1e-3;
+      D.aciklama(`A(-3,0) noktasından B(1,0) noktasına iki yol. C1 boyunca ${say(a[1])}, C2 boyunca ${say(b[1])}`);
+      const alan = q.d ? fark / q.d : 0; // C1 ile gidip C2 ile dönen turun işaretli alanı
+      const s = [];
+      if (q.f) {
+        s.push([m('C_1: f şu an ') + say(q.f(...a[2])) + ', değişim', say(a[0])], [m('C_2: f şu an ') + say(q.f(...b[2])) + ', değişim', say(b[0])]);
+      } else s.push([m('C_1: buraya kadar'), say(a[0])], [m('C_2: buraya kadar'), say(b[0])]);
+      s.push([m('C_1: tamamı'), say(a[1]), 1], [m('C_2: tamamı'), say(b[1]), 1], ['Fark', say(es ? 0 : fark)]);
+      let y;
+      if (q.f) y = 'Turuncu ya da mavi noktayı istediğin yere sürükle. Ara değerler değişir, son değer <b>hep −8</b>. Çünkü yol 9 değerli çemberden başlıyor, 1 değerli çemberde bitiyor: f(B) − f(A) = 1 − 9 = −8. Aradaki iniş çıkışlar birbirini götürüyor.';
+      else if (es) y = 'Şu an iki yol aynı sonucu verdi. Bu, alan korunumlu olduğu için değil, yolları öyle seçtiğin için. Birini bük, sonuçlar ayrılır.';
+      else
+        y = `Alan korunumlu değil: Q<sub>x</sub> − P<sub>y</sub> = ${q.dy}. C₁ ile gidip C₂ ile dönersen ${alan > 0 ? 'saat yönünün tersine' : 'saat yönünde'} kapalı bir tur olur. Fark, bu turun integralidir: ${alan > 0 ? '' : '−'}(${say(q.d)}) · ${say(abs(alan))} = ${say(fark)}. Buradaki ${say(abs(alan))}, iki yolun arasındaki alandır (yollar kesişiyorsa net alan). Yolları birbirinden uzaklaştırdıkça fark büyür. Bunun adı Green teoremi, birazdan göreceğiz.`;
+      sag.innerHTML = `<p class="ak-hukum ${q.f ? 'iyi' : es ? 'orta' : 'ko'}">${q.f ? 'Yol değişti, sonuç değişmedi' : es ? 'Sonuçlar şu an eşit' : 'Yol değişti, sonuç da değişti'}</p>` + tablo(s) + `<p class="ak-not">${y}</p>`;
+      lej([['mavi', 'C₁'], ['turuncu', 'C₂'], ['gri', 'F okları (kısaltılmış)'], ...(q.f ? [['mor', 'seviye eğrileri, üstünde f']] : [])]);
+    }
+    const lej = lejant(c, []);
+    ciz();
+  };
+
+  // ================================================================ 2) delikli alanda kapalı tur: taranan açı
+  const DF = (x, y) => [-y / (x * x + y * y), x / (x * x + y * y)];
+  V.reg.delikTur = function (host) {
+    const c = A.kart(host, 'Delikli alanda kapalı tur');
+    const s = { x: 0, y: 0, r: 1.5 };
+    let t = 0.35;
+    const [sol, sag] = iki(c);
+    const D = V.Duzlem(sol, { x: [-4.6, 4.6], y: [-3.7, 3.7], enCok: 430, aciklama: 'Orijini delik bir alan ve çember' });
+    const kay = satir(c, 'ak-kaylar dort');
+    const Kx = A.kaydir(kay, 'Merkezin x’i', { min: -3, max: 3, step: 0.25, val: s.x }, (v) => ((s.x = v), ciz()));
+    const Ky = A.kaydir(kay, 'Merkezin y’si', { min: -2, max: 2, step: 0.25, val: s.y }, (v) => ((s.y = v), ciz()));
+    A.kaydir(kay, 'Yarıçap', { min: 0.5, max: 2.5, step: 0.25, val: s.r }, (v) => ((s.r = v), ciz()));
+    const Kt = A.kaydir(kay, 'Turun ne kadarı?', { min: 0, max: 1, step: 0.01, val: t, yaz: (v) => '%' + round(100 * v) }, (v) => {
+      dur();
+      t = v;
+      ciz();
+    });
+    const dg = satir(c);
+    const dur = yurut(dg, 'Turu at', () => t, (v) => {
+      t = v;
+      Kt.set(v);
+      ciz();
+    }, 5);
+    const git = (x, y) => () => {
+      s.x = x;
+      s.y = y;
+      Kx.set(x);
+      Ky.set(y);
+      ciz();
+    };
+    A.dugme(dg, 'Deliği sar', git(0, 0));
+    A.dugme(dg, 'Deliği dışarıda bırak', git(2.5, 1));
+    function ciz() {
+      const d = hypot(s.x, s.y);
+      const r = (w) => [s.x + s.r * cos(2 * PI * w), s.y + s.r * sin(2 * PI * w)];
+      const ustunde = abs(d - s.r) < 0.02;
+      const ic = d < s.r;
+      const aci = (son) => {
+        let e = Math.atan2(...r(0).slice().reverse());
+        const ilk = e;
+        const N = 1500;
+        for (let i = 1; i <= N; i++) {
+          const p = r((son * i) / N);
+          let y = Math.atan2(p[1], p[0]);
+          y += 2 * PI * round((e - y) / (2 * PI));
+          e = y;
+        }
+        return [ilk, e - ilk];
+      };
+      // oklar 1/r ile küçülür; uzaktakiler telefonda da görünsün diye en az 0,38 birim çizilir
+      const L = oklar((x, y) => kat(max(0.38, 0.62 / hypot(x, y)) / hypot(x, y), [-y, x]), [-4, 4], [-3, 3], 1, (i, j) => !i && !j);
+      L.push({ t: 'egri', f: r, s: [0, 1], renk: ic ? 'kirmizi' : 'yesil', kesik: true, ince: true });
+      if (t > 0.005) L.push({ t: 'egri', f: r, s: [0, t], renk: ic ? 'kirmizi' : 'yesil' });
+      const p = r(t);
+      let a0 = 0;
+      let da = 0;
+      if (!ustunde) {
+        [a0, da] = aci(t);
+        L.push({ t: 'cizgi', p: [[0, 0], r(0)], renk: 'gri', ince: true, kesik: true }, { t: 'cizgi', p: [[0, 0], p], renk: 'mor' });
+        if (abs(da) > 0.02) L.push({ t: 'egri', f: (w) => [(0.45 + 0.02 * abs(w)) * cos(a0 + w), (0.45 + 0.02 * abs(w)) * sin(a0 + w)], s: [0, da], renk: 'mor' });
+      }
+      L.push({ t: 'nokta', p, renk: ic ? 'kirmizi' : 'yesil', r: 5 }, { t: 'nokta', p: [0, 0], renk: 'gri', r: 5, ad: 'delik', yon: [-1, -1] });
+      L.push(tutamac([s.x, s.y], 'mavi', (q) => git(max(-3, min(3, round(q[0] * 4) / 4)), max(-2, min(2, round(q[1] * 4) / 4)))()));
+      D.ciz(L);
+      if (ustunde) {
+        D.aciklama('Çember orijinden geçiyor, integral tanımsız');
+        sag.innerHTML = '<p class="ak-hukum orta">Eğri deliğin tam üstünden geçiyor</p><p class="ak-not">Orijinde payda 0, alan tanımsız. Bu eğri boyunca integral yazılamaz. Merkezi ya da yarıçapı biraz değiştir.</p>';
+        return;
+      }
+      const tam = ic ? '2π ≈ 6,283' : '0';
+      D.aciklama(`Çember deliği ${ic ? 'sarıyor' : 'sarmıyor'}, tam tur integrali ${tam}`);
+      sag.innerHTML =
+        `<p class="ak-hukum ${ic ? 'ko' : 'iyi'}">${ic ? 'Delik içeride: tur 2π' : 'Delik dışarıda: tur 0'}</p>` +
+        tablo([
+          ['Q<sub>x</sub> − P<sub>y</sub> (orijin dışında)', '0'],
+          ['Orijinin merkeze uzaklığı', say(d)],
+          ['Yarıçap', say(s.r)],
+          ['Buraya kadar integral = taranan açı', say(da, 3) + ' rad', 0, isr(da)],
+          ['Tam tur', tam, 1],
+        ]) +
+        `<p class="ak-not">${ic
+          ? 'Mor çubuk orijinden sana bakan ibredir. Tur bitince aynı noktadasın, ama ibre <b>tam bir tur</b> attı: açı 2π arttı. Test (Q<sub>x</sub> = P<sub>y</sub>) geçtiği hâlde kapalı tur 0 değil. Çünkü bölgede delik var.'
+          : 'İbre bir o yana bir bu yana sallanıp aynı açıya dönüyor: artılar ve eksiler birbirini götürüyor. Çemberin içinde delik yok, Green uygulanır ve 0 verir.'}</p>`;
+    }
+    ciz();
+    lejant(c, [['mor', 'orijinden noktaya ibre ve taranan açı'], ['kirmizi', 'deliği saran tur'], ['yesil', 'deliği sarmayan tur'], ['gri', 'F okları (kısaltılmış)']]);
+  };
+
+  // ================================================================ 3) potansiyel bulma oynatıcısı
+  const a_ = (a) => `<sub>${a}</sub>`;
+  const P_ = (s) => `<span class="k20-t r-mavi">${s}</span>`;
+  const Q_ = (s) => `<span class="k20-t r-yesil">${s}</span>`;
+  const R_ = (s) => `<span class="k20-t r-turuncu">${s}</span>`;
+  const gx = (s) => `<span class="k20-t r-gri">${s}</span>`;
+  const sart = (p, q, r) => [`f${a_('x')} = ${p}`, `f${a_('y')} = ${q}`, `f${a_('z')} = ${r}`];
+  const POT = {
+    s201: {
+      ad: 'Soru 20.1',
+      sart: sart('2xy + z²', 'x² + 2yz', 'y² + 2xz'),
+      a: [
+        [`P${a_('y')} = 2x = Q${a_('x')}, &nbsp; P${a_('z')} = 2z = R${a_('x')}, &nbsp; Q${a_('z')} = 2y = R${a_('y')}`, 'test: üçü de tuttu', '<b>Önce test.</b> Her bileşeni ötekinin harfine göre türet. Üçü de eşit: bir potansiyel var, aramaya değer.', gx('?'), [0, 0, 0]],
+        ['f = ∫ (2xy + z²) dx = x²y + xz² + g(y, z)', 'P’yi x’e göre integre et', '<b>Birinci şart tamam.</b> Sabit yerine g(y, z) yazdık: içinde x olmayan her şey, x’e göre türevde kaybolmuş olabilir.', P_('x²y + xz²') + ' + ' + gx('g(y, z)'), [1, 0, 0]],
+        [`f${a_('y')} = x² + g${a_('y')} = x² + 2yz`, 'y’ye göre türet, Q’ya eşitle', 'x² iki tarafta da var, gider. Geriye kalan eksik parça g’nin türevidir. <b>İçinde x kalmadı</b>, bu iyi işaret.', P_('x²y + xz²') + ' + ' + gx('g(y, z)'), [1, 0, 0]],
+        [`g${a_('y')} = 2yz &nbsp;⇒&nbsp; g = y²z + h(z)`, 'y’ye göre integre et', '<b>İkinci şart tamam.</b> Bu kez yalnız z içeren terimler kaybolmuş olabilir: h(z) yazdık.', P_('x²y + xz²') + ' + ' + Q_('y²z') + ' + ' + gx('h(z)'), [1, 1, 0]],
+        [`f${a_('z')} = 2xz + y² + h′(z) = y² + 2xz`, 'z’ye göre türet, R’ye eşitle', '2xz ve y² iki tarafta da var. h′(z) = 0 kalır, h sabittir.', P_('x²y + xz²') + ' + ' + Q_('y²z') + ' + ' + gx('h(z)'), [1, 1, 0]],
+        ['h = 0 seç: &nbsp; f = x²y + xz² + y²z', 'potansiyel bulundu', '<b>Üç şart da tamam.</b> Sabit, uçların farkında kendini götürür. 0 almak serbest.', P_('x²y + xz²') + ' + ' + Q_('y²z'), [1, 1, 1]],
+        ['f(1, 2, 3) − f(0, 0, 0) = (2 + 9 + 12) − 0 = 23', 'temel teorem', '<b>Yol hiç gerekmedi.</b> Bitiş eksi başlangıç.', P_('x²y + xz²') + ' + ' + Q_('y²z'), [1, 1, 1]],
+      ],
+    },
+    ek3: {
+      ad: 'Ek 3: h boş değil',
+      sart: sart('2xy³', '3x²y² + z', 'y + 2e<sup>2z</sup>'),
+      a: [
+        [`P${a_('y')} = 6xy² = Q${a_('x')}, &nbsp; P${a_('z')} = 0 = R${a_('x')}, &nbsp; Q${a_('z')} = 1 = R${a_('y')}`, 'test: üçü de tuttu', '<b>Önce test.</b> Alan korunumlu.', gx('?'), [0, 0, 0]],
+        ['f = ∫ 2xy³ dx = x²y³ + g(y, z)', 'P’yi x’e göre integre et', '<b>Birinci şart tamam.</b> y³ burada sabit çarpan.', P_('x²y³') + ' + ' + gx('g(y, z)'), [1, 0, 0]],
+        [`3x²y² + g${a_('y')} = 3x²y² + z &nbsp;⇒&nbsp; g = yz + h(z)`, 'y’ye göre türet, Q’ya eşitle', '<b>İkinci şart tamam.</b> z sabit gibi davranır, y’ye göre ilkeli yz.', P_('x²y³') + ' + ' + Q_('yz') + ' + ' + gx('h(z)'), [1, 1, 0]],
+        ['y + h′(z) = y + 2e<sup>2z</sup> &nbsp;⇒&nbsp; h = e<sup>2z</sup>', 'z’ye göre türet, R’ye eşitle', '<b>Üçüncü şart tamam.</b> h bu kez sabit değil. h(z)’yi yazmayı unutsaydın bu terim kaybolacaktı.', P_('x²y³') + ' + ' + Q_('yz') + ' + ' + R_('e<sup>2z</sup>'), [1, 1, 1]],
+        ['f(2, 1, 1) − f(1, 1, 0) = (5 + e²) − 2 = 3 + e²', 'temel teorem', 'f(1, 1, 0) = 1 + 0 + e⁰ = 2. <b>e⁰ = 1</b>, sıfır değil.', P_('x²y³') + ' + ' + Q_('yz') + ' + ' + R_('e<sup>2z</sup>'), [1, 1, 1]],
+      ],
+    },
+    s202: {
+      ad: 'Soru 20.2',
+      sart: sart('yz', 'xz', 'xy'),
+      a: [
+        [`P${a_('y')} = z = Q${a_('x')}, &nbsp; P${a_('z')} = y = R${a_('x')}, &nbsp; Q${a_('z')} = x = R${a_('y')}`, 'test: üçü de tuttu', '<b>Önce test.</b> Alan korunumlu.', gx('?'), [0, 0, 0]],
+        ['f = ∫ yz dx = xyz + g(y, z)', 'P’yi x’e göre integre et', '<b>Birinci şart tamam.</b>', P_('xyz') + ' + ' + gx('g(y, z)'), [1, 0, 0]],
+        [`xz + g${a_('y')} = xz &nbsp;⇒&nbsp; g${a_('y')} = 0 &nbsp;⇒&nbsp; g = h(z)`, 'y’ye göre türet, Q’ya eşitle', '<b>İkinci şart zaten sağlanmış.</b> Eksik parça yok, g’de y yok.', P_('xyz') + ' + ' + gx('h(z)'), [1, 1, 0]],
+        ['xy + h′(z) = xy &nbsp;⇒&nbsp; h′ = 0', 'z’ye göre türet, R’ye eşitle', '<b>Üçüncü şart da hazır.</b> h = 0 seç.', P_('xyz'), [1, 1, 1]],
+        ['f(2, 3, 1) − f(1, 1, 1) = 6 − 1 = 5', 'temel teorem', 'Başlangıç orijin değil: <b>f(A) = 1’i çıkarmayı unutma.</b>', P_('xyz'), [1, 1, 1]],
+      ],
+    },
+    defter: {
+      ad: 'Defterdeki yazım hatası',
+      sart: sart('2xy + z²', 'x² + yz', 'y² + 2xz'),
+      a: [
+        [`P${a_('y')} = 2x = Q${a_('x')}, &nbsp; P${a_('z')} = 2z = R${a_('x')}`, 'test: ilk ikisi tuttu', 'Defterde Q = x² + yz yazılmış, 2 düşmüş. İlk iki eşitlik yine tutar. <b>Burada durursan yanılırsın.</b>', gx('?'), [0, 0, 0]],
+        [`Q${a_('z')} = y, &nbsp; R${a_('y')} = 2y`, 'test: eşit değil', '<b>Üçüncü eşitlik bozuk.</b> Bu hâliyle alan korunumlu değil. Yine de devam edip nerede tıkandığını görelim.', gx('?'), [0, 0, 0]],
+        [`f = x²y + xz² + g(y, z), &nbsp; g${a_('y')} = yz &nbsp;⇒&nbsp; g = y²z/2 + h(z)`, 'ilk iki şart', 'Buraya kadar sorun görünmüyor.', P_('x²y + xz²') + ' + ' + Q_('y²z/2') + ' + ' + gx('h(z)'), [1, 1, 0]],
+        [`2xz + y²/2 + h′(z) = y² + 2xz &nbsp;⇒&nbsp; h′(z) = y²/2`, 'olamaz', '<b>Çelişki.</b> Solda yalnız z’ye bağlı bir ifade, sağda y var. Böyle bir h yoktur. Test bunu baştan söylemişti.', gx('yok'), [1, 1, -1]],
+      ],
+    },
+  };
+  V.reg.potAdim = function (host) {
+    const P = new V.Player(host, {
+      views: Object.entries(POT).map(([k, q]) => [k, q.ad]),
+      stageClass: 'ak-sahne',
+      render(f, sure, O) {
+        const q = POT[O.view];
+        const w = q.a[f.i];
+        O.stage.innerHTML =
+          `<div class="k20-pg"><ol class="k1-sat">${q.a.slice(0, f.i + 1).map(([a, b], i) => `<li class="${i === f.i ? 'son' : ''}"><span class="ak-h">${a}</span><small>${b}</small></li>`).join('')}</ol>` +
+          `<div><p class="k20-f">Şu anki f:<br>${w[3]}</p>${tablo(q.sart.map((s, i) => [s, w[4][i] > 0 ? '✓ tamam' : w[4][i] < 0 ? '✗ olmuyor' : 'bekliyor', 0, w[4][i] > 0 ? 'ar' : w[4][i] < 0 ? 'ek' : '']))}</div></div>`;
+      },
+    });
+    P.card.classList.add('ak', 'k20-seg');
+    P.msg.setAttribute('aria-live', 'polite');
+    P.delay = function () {
+      return 5500 / [0.25, 0.5, 0.75, 1, 1.5, 2, 3, 5, 8][this.speed];
+    };
+    const yukle = (k) => P.load(POT[k].a.map((w, i) => ({ msg: w[2], i })));
+    const eski = P.setView;
+    P.setView = (k) => {
+      eski(k);
+      yukle(k);
+    };
+    yukle('s201');
+    lejant(P.card, [['mavi', 'x’e göre integralden gelen'], ['yesil', 'y adımında eklenen'], ['turuncu', 'z adımında eklenen'], ['gri', 'henüz bilinmeyen']]);
+  };
+
+  // ================================================================ 4) küçük kareler: iç kenarlar silinir
+  const KA = {
+    kare2: { ad: 'Q = x²', F: (x) => [0, x * x], d: (x) => 2 * x, dy: '2x' },
+    girdap: { ad: '−y i + x j', F: (x, y) => [-y, x], d: () => 2, dy: '2' },
+    kor: { ad: '2xy i + x² j', F: (x, y) => [2 * x * y, x * x], d: () => 0, dy: '0' },
+  };
+  const KB = {
+    kare: { ad: 'Kare', a: 0, b: 2, n: [1, 2, 4, 8], ic: () => true, tam: { kare2: 8, girdap: 8, kor: 0 } },
+    l: { ad: 'L biçimi', a: 0, b: 2, n: [2, 4, 8, 16], ic: (x, y) => x < 1 || y < 1, tam: { kare2: 5, girdap: 6, kor: 0 } },
+    daire: { ad: 'Daire', a: -2, b: 2, n: [2, 4, 8, 16], ic: (x, y) => x * x + y * y < 4, tam: { kare2: 0, girdap: 8 * PI, kor: 0 } },
+  };
+  // her karenin dört yönlü kenarı; karşıtı da listedeyse iç kenardır
+  const kareler = (q, F, n) => {
+    const h = (q.b - q.a) / n;
+    const K = [];
+    const E = new Map();
+    // kenar boyunca F ikinci dereceden: Simpson tam sonuç verir
+    const ken = (p, s) => {
+      const d = cik(s, p);
+      const o = kat(0.5, top(p, s));
+      return nok(kat(1 / 6, top(top(F(...p), kat(4, F(...o))), F(...s))), d);
+    };
+    for (let i = 0; i < n; i++)
+      for (let j = 0; j < n; j++) {
+        const [x, y] = [q.a + i * h, q.a + j * h];
+        if (!q.ic(x + h / 2, y + h / 2)) continue;
+        const k = [[i, j], [i + 1, j], [i + 1, j + 1], [i, j + 1]];
+        let T = 0;
+        k.forEach((u, e) => {
+          const w = k[(e + 1) % 4];
+          const [p, s] = [u, w].map(([a, b]) => [q.a + a * h, q.a + b * h]);
+          const v = ken(p, s);
+          T += v;
+          E.set(u + '>' + w, { p, s, v, ters: w + '>' + u, o: [x + h / 2, y + h / 2] });
+        });
+        K.push({ o: [x + h / 2, y + h / 2], T });
+      }
+    const ke = [...E.values()].map((e) => ({ ...e, ic: E.has(e.ters) }));
+    return { K, E: ke, h };
+  };
+  V.reg.kareBol = function (host) {
+    const c = A.kart(host, 'Küçük karelere böl: iç kenarlar birbirini götürür');
+    let k = 'kare2';
+    let b = 'kare';
+    let ad = 1;
+    let bol = 1;
+    secici(c, 'Alan', Object.entries(KA).map(([a, q]) => [a, q.ad]), k, (v) => ((k = v), ciz()));
+    secici(c, 'Bölge', Object.entries(KB).map(([a, q]) => [a, q.ad]), b, (v) => ((b = v), ciz()));
+    const [sol, sag] = iki(c);
+    const D = V.Duzlem(sol, { x: [-0.35, 2.55], y: [-0.35, 2.45], oran: 0.95, enCok: 430, cetvel: true, izgara: false, aciklama: 'Karelere bölünmüş bölge' });
+    secici(c, 'Aşama', [['1', '1. Her kare bir tur'], ['2', '2. Ortak kenarlar'], ['3', '3. Yalnız sınır']], '1', (v) => ((ad = +v), ciz()));
+    const Kn = A.kaydir(satir(c, 'ak-kaylar'), 'Bir sıradaki kare sayısı', { min: 0, max: 3, step: 1, val: bol, yaz: (v) => String(KB[b].n[v]) }, (v) => ((bol = v), ciz()));
+    function ciz() {
+      const q = KB[b];
+      const F = KA[k].F;
+      Kn.set(bol);
+      const n = q.n[bol];
+      const { K, E, h } = kareler(q, F, n);
+      D.x = q.a < 0 ? [-2.6, 2.7] : [-0.35, 2.55];
+      D.y = q.a < 0 ? [-2.55, 2.55] : [-0.35, 2.45];
+      const L = [];
+      const az = n * (q.a < 0 ? 0.5 : 1) <= 8 && n <= 8;
+      if (ad !== 1) L.push(...K.map((z) => ({ t: 'cokgen', p: [[-1, -1], [1, -1], [1, 1], [-1, 1]].map((w) => top(z.o, kat(h / 2, w))), renk: 'yesil', donuk: 0.12 })));
+      E.forEach((e) => L.push({ t: 'cizgi', p: [e.p, e.s], renk: e.ic || ad === 1 ? 'gri' : 'yesil', ince: e.ic || ad === 1 }));
+      if (b === 'daire') L.push({ t: 'egri', f: (s) => [2 * cos(s), 2 * sin(s)], s: [0, 2 * PI], renk: 'mor', kesik: true, ince: true });
+      E.forEach((e) => {
+        if (!az && (e.ic || ad === 1)) return;
+        if (ad === 3 && e.ic) return;
+        const ip = ad === 3 || (ad === 2 && !e.ic) ? 0 : 0.13; // iç kenarların okları karenin içine çekilir
+        const orta = top(kat(1 - ip, kat(0.5, top(e.p, e.s))), kat(ip, e.o));
+        const d = kat(0.33, cik(e.s, e.p));
+        L.push({ t: 'vektor', a: cik(orta, d), u: kat(2, d), renk: ad === 1 ? 'mavi' : e.ic ? 'kirmizi' : 'yesil', ince: n > 4 || e.ic });
+      });
+      if (ad === 1 && n <= 4) K.forEach((z) => L.push({ t: 'nokta', p: z.o, r: 0.01, renk: 'gri' }, { t: 'etiket', p: z.o, ad: say(z.T), renk: 'kirmizi' }));
+      D.ciz(L);
+      const T = K.reduce((a, z) => a + z.T, 0);
+      const ic = E.filter((e) => e.ic);
+      const ds = E.filter((e) => !e.ic);
+      const DT = ds.reduce((a, e) => a + e.v, 0);
+      const IT = ic.reduce((a, e) => a + e.v, 0);
+      const tam = q.tam[k];
+      D.aciklama(`${K.length} kare. Karelerin toplamı ${say(T)}, dış sınır ${say(DT)}`);
+      const dr = b === 'daire';
+      sag.innerHTML =
+        `<p class="ak-hukum ${ad === 3 ? 'iyi' : 'orta'}">${ad === 1 ? `${K.length} kare, ${K.length} ayrı tur` : ad === 2 ? (ic.length ? `${ic.length / 2} ortak kenar silindi` : 'Tek kare: ortak kenar yok') : 'Geriye dış sınır kaldı'}</p>` +
+        tablo([
+          ['Karelerdeki turların toplamı', say(T), ad === 1],
+          [`Ortak kenarlar (${ic.length / 2} çift)`, say(IT), ad === 2],
+          [dr ? 'Basamaklı dış sınırda bir tur' : 'Dış sınırda bir tur', say(DT), ad === 3],
+          [`∬ (Q<sub>x</sub> − P<sub>y</sub>) dA, ${dr ? 'gerçek daire' : 'bütün bölge'}`, say(tam) + (dr && k === 'girdap' ? ' (8π)' : '')],
+        ]) +
+        `<p class="ak-not">${
+          ad === 1
+            ? `Her kare saat yönünün tersine dolaşılıyor. Bir karenin turu yaklaşık (Q<sub>x</sub> − P<sub>y</sub>) · alan kadardır; burada Q<sub>x</sub> − P<sub>y</sub> = ${KA[k].dy}. ${k === 'kare2' ? 'Sağdaki kareler daha büyük değer veriyor, çünkü 2x sağa gittikçe büyüyor.' : k === 'girdap' ? 'Dönme her yerde aynı, bütün kareler eşit.' : 'Alan korunumlu: her karede tur 0.'}`
+            : ad === 2
+              ? 'Kırmızı oklara bak: aynı kenardan biri bir yöne, komşusu ters yöne geçiyor. Değerleri zıt işaretli, toplamları 0. Kareleri küçültsen de bu değişmez.'
+              : 'Silinmeyen kenarların öbür yanında kare yok. Kalan oklar birleşip sınırda saat yönünün tersine tek bir tur oluyor: <b>karelerin toplamı = sınır turu</b>.'
+        }${dr ? ` Daire tam karelere bölünmez. Kareler küçüldükçe basamaklı bölge daireye yaklaşır${k === 'kare2' ? '. Burada toplam 0: 2x sağ yarıda artı, sol yarıda eksi, ikisi birbirini siliyor' : ''}${k === 'girdap' ? ` ve ${say(DT)} sayısı 8π ≈ 25,13’e gider` : ''}.` : ''}</p>`;
+    }
+    ciz();
+    lejant(c, [['mavi', 'karelerin turları'], ['kirmizi', 'silinen ortak kenarlar'], ['yesil', 'dış sınır']]);
+  };
+
+  // ================================================================ 5) sınırda tur ve taranan bölge
+  const kirik = (p) => (t) => {
+    const n = p.length;
+    const s = min(n - 1e-12, max(0, t * n));
+    const i = Math.floor(s);
+    return top(kat(1 - (s - i), p[i]), kat(s - i, p[(i + 1) % n]));
+  };
+  const cember = (r) => (t) => [r * cos(2 * PI * t), r * sin(2 * PI * t)];
+  const ST = {
+    s203: { ad: 'Soru 20.3', x: [-2.9, 2.9], y: [-2.5, 2.5], r: cember(2), o: [0, 0], F: (x, y) => [2 * y + Math.exp(x * x), 5 * x - sin(y * y)], d: () => 3, dy: '3', tam: '12π ≈ 37,70', v: 12 * PI, not: 'Q<sub>x</sub> − P<sub>y</sub> = 3 sabit: turuncu sayı, taranan alanın 3 katı. Mavi eğri dalgalı gidiyor, çünkü e<sup>x²</sup> ara noktalarda büyük katkı veriyor. Tur kapanınca o katkılar siliniyor.' },
+    s204: {
+      ad: 'Soru 20.4', x: [-1.45, 1.45], y: [-0.45, 1.5], o: [0, 0.4],
+      r: (t) => (t < 0.5 ? [cos(2 * PI * t), sin(2 * PI * t)] : [-1 + 4 * (t - 0.5), 0]),
+      F: (x, y) => { const g = hypot(x, y); return [g, y < 1e-9 ? 0 : y * (x * y + Math.log(x + g))]; },
+      d: (x, y) => y * y, dy: 'y²', tam: 'π/8 ≈ 0,393', v: PI / 8, not: 'Önce yay, sonra çap dolaşılıyor. Yay boyunca mavi sayı eksiye iniyor, çapta geri geliyor ve π/8’de bitiyor. Turuncu hep artıyor, çünkü y² eksi olmaz.',
+    },
+    s205: { ad: 'Soru 20.5', x: [-1.5, 1.5], y: [-1.3, 1.3], r: cember(1), o: [0, 0], F: (x, y) => [x - y, x + y], d: () => 2, dy: '2', tam: '2π ≈ 6,283', v: 2 * PI, not: 'Burada iki sayı yol boyunca da eşit gidiyor. Çünkü P dx + Q dy = 1 dt çıkmıştı ve taranan dilimin alanı t/2. Bu bir rastlantı: öbür sorulara geç, ortada ayrılıyorlar.' },
+    s206: { ad: 'Soru 20.6', x: [-0.5, 2.6], y: [-0.7, 1.7], r: kirik([[0, 0], [2, 0], [2, 1], [0, 1]]), o: [1, 0.5], F: (x, y) => [y ** 3 - x, x ** 3 + y], d: (x, y) => 3 * x * x - 3 * y * y, dy: '3x² − 3y²', tam: '6', v: 6, not: 'Dört kenarın katkısı sırayla −2; 8,5; 0; −0,5. Toplamı 6. Turuncu sayı da bölge tamamlanınca 6 oluyor.' },
+    ek12: { ad: 'Ek 12', x: [-0.9, 1.9], y: [-0.3, 2.3], r: kirik([[0, 0], [1, 0], [1, 2]]), o: [2 / 3, 2 / 3], F: (x, y) => [x * y, x * x], d: (x) => x, dy: 'x', tam: '2/3 ≈ 0,667', v: 2 / 3, not: 'Taban 0, sağ kenar +2, eğik kenar −4/3 veriyor. Toplamı 2/3.' },
+  };
+  const ST_N = 1200;
+  const stHesap = (q, ters) => {
+    const r = ters ? (t) => q.r(1 - t) : q.r;
+    const H = [[0, 0]];
+    let p = r(0);
+    let [a, b] = [0, 0];
+    for (let i = 1; i <= ST_N; i++) {
+      const s = r(i / ST_N);
+      const o = r((i - 0.5) / ST_N);
+      a += nok(q.F(...o), cik(s, p));
+      const S = abs((p[0] - q.o[0]) * (s[1] - q.o[1]) - (s[0] - q.o[0]) * (p[1] - q.o[1])) / 2;
+      const or = [[q.o, p], [p, s], [s, q.o]].map(([u, w]) => q.d(...kat(0.5, top(u, w))));
+      b += (S * (or[0] + or[1] + or[2])) / 3;
+      H.push([a, b]);
+      p = s;
+    }
+    return { r, H };
+  };
+  V.reg.sinirTur = function (host) {
+    const c = A.kart(host, 'Sınırda tur ve taranan bölge');
+    let k = 's203';
+    let ters = false;
+    let t = 0.4;
+    let h = stHesap(ST[k], ters);
+    const yenile = () => {
+      h = stHesap(ST[k], ters);
+      ciz();
+    };
+    secici(c, 'Soru', Object.entries(ST).map(([a, q]) => [a, q.ad]), k, (v) => ((k = v), yenile()));
+    secici(c, 'Yön', [['d', 'Saat yönünün tersi'], ['t', 'Saat yönü']], 'd', (v) => ((ters = v === 't'), yenile()));
+    const [sol, sag] = iki(c);
+    const D = V.Duzlem(sol, { x: ST[k].x, y: ST[k].y, oran: 0.84, enCok: 420, aciklama: 'Kapalı eğri ve çevrelediği bölge' });
+    const Kt = A.kaydir(satir(c, 'ak-kaylar'), 'Turun ne kadarı?', { min: 0, max: 1, step: 0.005, val: t, yaz: (v) => '%' + round(100 * v) }, (v) => {
+      dur();
+      t = v;
+      ciz();
+    });
+    const dur = yurut(satir(c), 'Turu at', () => t, (v) => {
+      t = v;
+      Kt.set(v);
+      ciz();
+    }, 6);
+    const grafik = () => {
+      const [W, Y] = [340, 150];
+      const d = h.H.flat();
+      let [lo, hi] = [min(0, ...d), max(0, ...d)];
+      const pay = (hi - lo) * 0.1;
+      lo -= pay;
+      hi += pay;
+      const X = (s) => 12 + (W - 24) * s;
+      const Z = (v) => 20 + ((Y - 38) * (hi - v)) / (hi - lo);
+      const yol = (i, son) => 'M' + h.H.filter((_, j) => j % 10 === 0 && j <= son * ST_N + 1e-6).map((v, j) => f1(X((j * 10) / ST_N)) + ',' + f1(Z(v[i]))).join('L');
+      const v = h.H[round(t * ST_N)];
+      return (
+        `<svg class="k20-svg" viewBox="0 0 ${W} ${Y}" role="img" aria-label="Tur ilerledikçe iki integralin birikmesi"><path class="ek" d="M8,${f1(Z(0))}H${W - 8}"/>` +
+        [[1, 'turuncu'], [0, 'mavi']].map(([i, r]) => `<path class="so r-${r}" d="${yol(i, 1)}"/><path class="ck r-${r}" d="${yol(i, t)}"/><circle class="nk r-${r}" cx="${f1(X(t))}" cy="${f1(Z(v[i]))}" r="4.5"/>`).join('') +
+        `<text x="12" y="13">biriken değer</text><text x="12" y="${Y - 4}">başlangıç</text><text x="${W - 12}" y="${Y - 4}" text-anchor="end">tam tur</text></svg>`
+      );
+    };
+    function ciz() {
+      const q = ST[k];
+      D.x = q.x;
+      D.y = q.y;
+      const N = 160;
+      const ps = [];
+      for (let i = 0; i <= N; i++) ps.push(h.r((t * i) / N));
+      const tm = [];
+      for (let i = 0; i <= N; i++) tm.push(h.r(i / N));
+      const L = [{ t: 'cizgi', p: tm, renk: 'gri', ince: true }];
+      if (t > 0.004) {
+        for (let i = 0; i < N; i += 4) L.push({ t: 'cokgen', p: [q.o, ...ps.slice(i, i + 5)], renk: 'turuncu', donuk: 0.26 });
+        L.push({ t: 'cizgi', p: ps, renk: 'mavi' });
+      }
+      const g = (q.x[1] - q.x[0]) * 0.13;
+      [0.12, 0.4, 0.55, 0.87].forEach((s) => {
+        const a = h.r(s);
+        const u = cik(h.r(s + 0.01), a);
+        L.push({ t: 'vektor', a, u: kat(g / boy(u), u), renk: s < t ? 'mavi' : 'gri', ince: s >= t });
+      });
+      L.push({ t: 'nokta', p: h.r(t), renk: 'kirmizi', r: 5.5 });
+      D.ciz(L);
+      const [a, b] = h.H[round(t * ST_N)];
+      const bit = t > 0.9975;
+      const sn = (v) => say(v, 3);
+      D.aciklama(`${q.ad}: turun yüzde ${round(100 * t)} kadarı. Sınırda biriken ${sn(a)}, taranan bölgede biriken ${sn(b)}`);
+      sag.innerHTML =
+        `<p class="ak-hukum ${!bit ? 'orta' : ters ? 'ko' : 'iyi'}">${!bit ? 'Tur bitmedi: eğri henüz kapalı değil' : ters ? 'Büyüklük aynı, işaret ters' : 'Tur kapandı: iki sayı eşit'}</p>` +
+        grafik() +
+        tablo([
+          ['<span class="k20-m r-mavi"></span>Sınır boyunca ∫ P dx + Q dy', sn(a), bit],
+          [`<span class="k20-m r-turuncu"></span>Taranan bölgede ∬ ${q.dy.length > 2 ? `(${q.dy})` : q.dy} dA`, sn(b), bit],
+          ['Green’e göre tam tur', (ters ? '−' : '') + (ters && /≈/.test(q.tam) ? q.tam.replace('≈ ', '≈ −') : q.tam)],
+        ]) +
+        `<p class="ak-not">${
+          ters
+            ? 'Bölge aynı, bölge integrali de aynı. Yalnız dolaşma yönü ters. Mavi sayı eksi işaretle bitiyor: saat yönünde ∮ = −∬ (Q<sub>x</sub> − P<sub>y</sub>) dA.'
+            : bit || t < 0.004
+              ? q.not
+              : 'Yolun ortasında iki sayının eşit olması gerekmez: Green teoremi yalnız <b>kapalı</b> eğri için geçerli. Turu tamamla ve uçtaki iki noktaya bak. ' + (k === 's205' ? q.not : '')
+        }</p>`;
+    }
+    ciz();
+    lejant(c, [['mavi', 'sınır integrali'], ['turuncu', 'taranan bölge ve bölge integrali']]);
+  };
+
+  // ================================================================ 6) alan formülü: taranan üçgenler
+  const AT = {
+    elips: { ad: 'Elips (Soru 20.7)', x: [-3.9, 3.9], y: [-3.4, 3.4], r: (t) => [2 * cos(2 * PI * t), 3 * sin(2 * PI * t)], tam: '6π ≈ 18,85', not: 'Orijin içeride ve ip hep aynı yöne dönüyor. Bütün üçgenler artı. ½(x dy − y dx) = 3 dt çıktığı için alan düzgün hızla büyüyor.' },
+    kayik: { ad: 'Orijini sarmayan çember', x: [-0.7, 5], y: [-2.5, 2.5], r: (t) => [3 + 1.5 * cos(2 * PI * t), 1.5 * sin(2 * PI * t)], tam: '2,25π ≈ 7,069', not: 'Nokta uzak kenarda yukarı çıkarken ip saat yönünün tersine döner: artı. Yakın kenarda geri inerken saat yönünde döner: eksi. Eksi kısım, çemberin dışında kalan fazlalığı siler. Geriye yalnız çemberin içi kalır.' },
+    ucgen: { ad: 'Üçgen (Ek 17)', x: [-0.9, 6], y: [-0.5, 5.5], r: kirik([[1, 1], [4, 2], [2, 5]]), tam: '11/2 = 5,5', not: 'Kenarların katkısı sırayla −1; +8; −1,5. (Ek 17’deki −2, 16 ve −3’ün yarıları.) İlk ve son kenarda ip saat yönünde döndüğü için eksi.' },
+    astroid: { ad: 'Astroid (Ek 18)', x: [-1.35, 1.35], y: [-1.15, 1.15], r: (t) => [cos(2 * PI * t) ** 3, sin(2 * PI * t) ** 3], tam: '3π/8 ≈ 1,178', not: 'Sivri uçların yakınında üçgenler çok ince, alan yavaş büyüyor. Uçların arasında hızlanıyor.' },
+  };
+  V.reg.alanTara = function (host) {
+    const c = A.kart(host, 'Alan formülü: ipin taradığı üçgenler');
+    let k = 'elips';
+    let t = 0.3;
+    secici(c, 'Eğri', Object.entries(AT).map(([a, q]) => [a, q.ad]), k, (v) => ((k = v), ciz()));
+    const [sol, sag] = iki(c);
+    const D = V.Duzlem(sol, { x: AT[k].x, y: AT[k].y, oran: 0.87, enCok: 420, aciklama: 'Orijinden eğriye ip ve taranan alan' });
+    const Kt = A.kaydir(satir(c, 'ak-kaylar'), 'Turun ne kadarı?', { min: 0, max: 1, step: 0.005, val: t, yaz: (v) => '%' + round(100 * v) }, (v) => {
+      dur();
+      t = v;
+      ciz();
+    });
+    const dur = yurut(satir(c), 'Turu at', () => t, (v) => {
+      t = v;
+      Kt.set(v);
+      ciz();
+    }, 6);
+    function ciz() {
+      const q = AT[k];
+      D.x = q.x;
+      D.y = q.y;
+      const N = 1200;
+      const son = round(t * N);
+      let [ar, ek] = [0, 0];
+      const L = [];
+      const tm = [];
+      for (let i = 0; i <= 200; i++) tm.push(q.r(i / 200));
+      let p = q.r(0);
+      let par = [];
+      let yon = 0;
+      const bitir = () => {
+        if (par.length > 1) {
+          for (let i = 0; i < par.length - 1; i += 12) L.push({ t: 'cokgen', p: [[0, 0], ...par.slice(i, i + 13)], renk: yon > 0 ? 'yesil' : 'kirmizi', donuk: 0.3 });
+        }
+      };
+      for (let i = 1; i <= son; i++) {
+        const s = q.r(i / N);
+        const S = (p[0] * s[1] - s[0] * p[1]) / 2;
+        if (S > 0) ar += S;
+        else ek += S;
+        if (S * yon <= 0) {
+          bitir();
+          par = [p];
+          yon = S > 0 ? 1 : -1;
+        }
+        par.push(s);
+        p = s;
+      }
+      bitir();
+      L.push({ t: 'cizgi', p: tm, renk: 'mavi' });
+      const g = (q.x[1] - q.x[0]) * 0.1;
+      [0.12, 0.4, 0.85].forEach((s) => {
+        const a = q.r(s);
+        const u = cik(q.r(s + 0.01), a);
+        L.push({ t: 'vektor', a, u: kat(g / boy(u), u), renk: 'mavi' });
+      });
+      L.push({ t: 'cizgi', p: [[0, 0], q.r(t)], renk: 'mor' }, { t: 'nokta', p: q.r(t), renk: 'mor', r: 5.5 });
+      D.ciz(L);
+      const bit = t > 0.9975;
+      D.aciklama(`Taranan net alan ${say(ar + ek, 3)}`);
+      sag.innerHTML =
+        `<p class="ak-hukum ${bit ? 'iyi' : 'orta'}">${bit ? 'Tur kapandı: net değer alanın kendisi' : 'İp eğriyi izliyor'}</p>` +
+        tablo([
+          ['Artı üçgenler (ip saat yönünün tersine döner)', say(ar, 3), 0, 'ar'],
+          ['Eksi üçgenler (ip saat yönünde döner)', say(ek, 3), 0, 'ek'],
+          ['Net: ½ ∫ (x dy − y dx)', say(ar + ek, 3), 1],
+          ['Gerçek alan', q.tam],
+        ]) +
+        `<p class="ak-not">${q.not}</p>`;
+    }
+    ciz();
+    lejant(c, [['mor', 'orijinden çekilen ip'], ['yesil', 'artı taranan'], ['kirmizi', 'eksi taranan']]);
+  };
+})();
+
+/* Konu 21 arayüzleri: tegetParca, egimOran, kureDilim, agAkis, kureAki
+   Hesap işlevleri BZV.k21 içinde durur, tex/dogrula/konu21.py bunları node ile denetler. */
+(function () {
+  'use strict';
+  const V = window.BZV;
+  const el = V.el;
+  const A = V.A;
+  const { say, vek, m, nok, carp, top, kat, boy } = A;
+  const { sin, cos, sqrt, abs, PI, round, max, min } = Math;
+  const RAD = PI / 180;
+  const iki = (c) => {
+    const g = el('div', 'ak-iki');
+    const sol = el('div', 'viz-stage ak-sahne');
+    const sag = A.canli();
+    g.append(sol, sag);
+    c.append(g);
+    return [sol, sag];
+  };
+  const satir = (c, cls) => {
+    const r = el('div', cls || 'viz-row ak-sat');
+    c.append(r);
+    return r;
+  };
+  const der = (t) => say(t, 0) + '°';
+
+  // ---------------------------------------------------------------- hesaplar
+  // her yüzey: r(u,v), ru, rv, aralıklar, şekildeki parça boyu (du, dv), açı mı
+  const YUZEY = {
+    duzlem: {
+      ad: 'Düzlem', p: ['x', 'y'], u: [-1, 1.5], v: [-1, 1.5], d: [0.7, 0.7], ilk: [0.3, 0.3],
+      r: (x, y) => [x, y, 2 - x - y], ru: () => [1, 0, -1], rv: () => [0, 1, -1],
+      den: 'z = 2 − x − y', genel: '√3', not: 'Düzlemin eğimi her yerde aynıdır. Noktayı nereye götürürsen götür, paralelkenar ve √3 sayısı değişmez.',
+    },
+    paraboloid: {
+      ad: 'Paraboloid', p: ['x', 'y'], u: [-1, 1], v: [-1, 1], d: [0.4, 0.4], ilk: [-0.7, -0.2],
+      r: (x, y) => [x, y, x * x + y * y], ru: (x) => [1, 0, 2 * x], rv: (x, y) => [0, 1, 2 * y],
+      den: 'z = x² + y²', genel: '√(1 + 4x² + 4y²)', not: 'Dipte yüzey yataydır, sayı 1\'dir. Kenara gittikçe duvar dikleşir ve aynı karenin üstündeki parça büyür.',
+    },
+    silindir: {
+      ad: 'Silindir', p: ['θ', 'z'], ac: [1, 0], u: [0, 2 * PI], v: [0, 2.6], d: [0.45, 0.6], ilk: [40 * RAD, 1],
+      r: (t, z) => [1.5 * cos(t), 1.5 * sin(t), z], ru: (t) => [-1.5 * sin(t), 1.5 * cos(t), 0], rv: () => [0, 0, 1],
+      den: 'x² + y² = a², a = 1,5', genel: 'a = 1,5', not: 'Silindir açılınca düz bir dikdörtgen olur. Hiçbir yer öbüründen daha çok gerilmez, sayı her noktada a\'dır.',
+    },
+    kure: {
+      ad: 'Küre', p: ['φ', 'θ'], ac: [1, 1], u: [0, PI], v: [0, 2 * PI], d: [0.35, 0.45], ilk: [60 * RAD, 40 * RAD],
+      r: (f, t) => [2 * sin(f) * cos(t), 2 * sin(f) * sin(t), 2 * cos(f)], ru: (f, t) => [2 * cos(f) * cos(t), 2 * cos(f) * sin(t), -2 * sin(f)], rv: (f, t) => [-2 * sin(f) * sin(t), 2 * sin(f) * cos(t), 0],
+      den: 'x² + y² + z² = a², a = 2', genel: 'a² sin φ = 4 sin φ', not: 'θ değişince sayı değişmez, φ değişince değişir. Kutuplarda yana gidecek yer kalmaz, paralelkenar ezilir.',
+    },
+    koni: {
+      ad: 'Koni', p: ['r', 'θ'], ac: [0, 1], u: [0, 2], v: [0, 2 * PI], d: [0.5, 0.45], ilk: [1.3, 40 * RAD],
+      r: (r, t) => [r * cos(t), r * sin(t), r], ru: (r, t) => [cos(t), sin(t), 1], rv: (r, t) => [-r * sin(t), r * cos(t), 0],
+      den: 'z = √(x² + y²)', genel: 'r√2', not: 'Tepeden uzaklaştıkça çember büyür, aynı dθ daha uzun bir yay keser. √2 eğimden, r çemberin yarıçapından gelir.',
+    },
+  };
+  function parca(k, u, v) {
+    const q = YUZEY[k];
+    const ru = q.ru(u, v);
+    const rv = q.rv(u, v);
+    const N = carp(ru, rv);
+    return { r: q.r(u, v), ru, rv, N, n: boy(N) };
+  }
+  const ALAN = {
+    r: { ad: '(x, y, z)', F: (x, y, z) => [x, y, z], pay: ['2π', '2π', '4π'], c: 'x² + y² + z² = 1', not: 'Soru 21.3. Alan her noktada n ile aynı yönde ve boyu 1. Kürenin her birimkaresinden 1 birim çıkıyor: toplam, kürenin alanı.' },
+    k: { ad: '(0, 0, 1)', F: () => [0, 0, 1], pay: ['π', '−π', '0'], c: 'z', not: 'Ek 18. Su alttan giriyor (kırmızı), üstten çıkıyor (yeşil). Giren çıkana eşit, toplam 0. Ama tek tek noktalarda akış var.' },
+    zk: { ad: '(0, 0, z)', F: (x, y, z) => [0, 0, z], pay: ['2π/3', '2π/3', '4π/3'], c: 'z²', not: 'Ek 17. Alt yarıda alan aşağı döner ve orada da dışarı bakar. Hiçbir yerden giriş yok. Ekvatorda alan 0 olduğu için geçiş de 0.' },
+    eksi: { ad: '(−x, −y, −z)', F: (x, y, z) => [-x, -y, -z], pay: ['−2π', '−2π', '−4π'], c: '−(x² + y² + z²) = −1', not: 'Alan her noktada içeri bakıyor. Dışa normal seçtiğimiz için sonuç eksi.' },
+    don: { ad: '(−y, x, 0)', F: (x, y) => [-y, x, 0], pay: ['0', '0', '0'], c: '−xy + xy = 0', not: 'Alan z ekseni çevresinde dönüyor ve kürenin üstünden kayıyor. Her noktada n\'ye dik, hiçbir yerden geçmiyor.' },
+  };
+  const kureN = (f, t) => [sin(f) * cos(t), sin(f) * sin(t), cos(f)];
+  V.k21 = {
+    YUZEY, parca, ALAN,
+    oran: (a, b) => sqrt(1 + a * a + b * b),
+    takke: (a, f) => 2 * PI * a * a * (1 - cos(f)),
+  };
+
+  // ================================================================ 1) teğet vektörler ve paralelkenar
+  V.reg.tegetParca = function (host) {
+    const c = A.kart(host, 'Yüzeyde teğet vektörler ve küçük paralelkenar');
+    let k = 'paraboloid';
+    let [u, v] = YUZEY[k].ilk;
+    const ust = satir(c, 'k21-seg');
+    A.secim(ust, 'Yüzey', Object.entries(YUZEY).map(([a, q]) => [a, q.ad]), k, (n) => {
+      k = n;
+      [u, v] = YUZEY[k].ilk;
+      kur();
+      ciz();
+    });
+    const [sol, sag] = iki(c);
+    const S = V.Uzay(sol, { kapsam: 2.9, merkez: [0, 0, 1], eksen: 2, cetvel: false, izgara: false });
+    const kay = satir(c, 'ak-kaylar');
+    let K = [];
+    const yazi = (i) => (x) => (YUZEY[k].ac && YUZEY[k].ac[i] ? der(x / RAD) : say(x));
+    function kur() {
+      kay.innerHTML = '';
+      const q = YUZEY[k];
+      K = [0, 1].map((i) => {
+        const a = [q.u, q.v][i];
+        const ac = q.ac && q.ac[i];
+        return A.kaydir(kay, q.p[i], ac ? { min: 0, max: round(a[1] / RAD), step: 5, val: round([u, v][i] / RAD), yaz: der } : { min: a[0], max: a[1], step: 0.1, val: [u, v][i], yaz: (x) => say(x) }, (x) => {
+          if (i) v = ac ? x * RAD : x;
+          else u = ac ? x * RAD : x;
+          ciz();
+        });
+      });
+      S.merkez = { duzlem: [0, 0, 1.6], paraboloid: [0, 0, 0.9], silindir: [0, 0, 1.3], kure: [0, 0, 0], koni: [0, 0, 1.1] }[k];
+      S.kapsam = { duzlem: 3.4, paraboloid: 1.85, silindir: 2.5, kure: 2.9, koni: 2.8 }[k];
+      S.eksen = { duzlem: 2.2, paraboloid: [1.3, 1.3, 2.2], silindir: [1.9, 1.9, 3], kure: 2.3, koni: [2, 2, 2.6] }[k];
+    }
+    const r = satir(c);
+    A.dugme(r, 'Sayının küçüldüğü yere git', () => git(0), 'primary-soft');
+    A.dugme(r, 'Sayının büyüdüğü yere git', () => git(1), 'primary-soft');
+    function git(b) {
+      const h = { paraboloid: [[0, 0], [1, 1]], kure: [[10 * RAD, v], [PI / 2, v]], koni: [[0.2, v], [2, v]] }[k];
+      if (!h) return ciz('sabit');
+      [u, v] = h[b];
+      const q = YUZEY[k];
+      K[0].set(q.ac && q.ac[0] ? round(u / RAD) : u);
+      K[1].set(q.ac && q.ac[1] ? round(v / RAD) : v);
+      ciz();
+    }
+    function ciz(ne) {
+      const q = YUZEY[k];
+      const s = parca(k, u, v);
+      const [du, dv] = q.d;
+      const a = kat(du, s.ru);
+      const b = kat(dv, s.rv);
+      const P = s.r;
+      const bz = s.n > 1e-9;
+      const N = bz ? kat(0.9 / s.n, s.N) : null;
+      S.ciz([
+        { t: 'yuzey', renk: 'mavi', donuk: 0.07, ns: 14, nq: k === 'duzlem' || k === 'paraboloid' ? 14 : 24, s: q.u, q: q.v, f: q.r },
+        bz ? { t: 'cokgen', p: [P, top(P, a), top(top(P, a), b), top(P, b)], renk: 'turuncu', donuk: 0.55 } : null,
+        { t: 'vektor', a: P, u: a, renk: 'kirmizi', ad: '~r' + q.p[0] },
+        boy(b) > 1e-6 ? { t: 'vektor', a: P, u: b, renk: 'yesil', ad: '~r' + q.p[1] } : null,
+        N ? { t: 'vektor', a: P, u: N, renk: 'mor', ad: 'dik' } : null,
+        { t: 'nokta', p: P, renk: 'gri', r: 4 },
+      ]);
+      S.aciklama(`${q.ad} üzerinde nokta ${vek(P)}, çarpan ${say(s.n)}`);
+      const X = (x) => 16 + (88 * (x - q.u[0])) / (q.u[1] - q.u[0]);
+      const Y = (y) => 78 - (64 * (y - q.v[0])) / (q.v[1] - q.v[0]);
+      const gw = (88 * du) / (q.u[1] - q.u[0]);
+      const gh = (64 * dv) / (q.v[1] - q.v[0]);
+      const ma = m(`~r_{${q.p[0]}}`);
+      const mb = m(`~r_{${q.p[1]}}`);
+      sag.innerHTML =
+        `<div class="k21-d"><svg viewBox="0 0 126 98" role="img" aria-label="Parametre bölgesi D"><rect class="b" x="16" y="14" width="88" height="64"/><rect class="p" x="${min(X(u), 124 - gw).toFixed(1)}" y="${max(Y(v) - gh, 1).toFixed(1)}" width="${gw.toFixed(1)}" height="${gh.toFixed(1)}"/><text x="60" y="90">${q.p[0]}</text><text x="7" y="46">${q.p[1]}</text></svg><span>D bölgesinde turuncu dikdörtgen hep <b>aynı büyüklükte</b>. Yüzeydeki karşılığı büyüyüp küçülüyor.</span></div>` +
+        `<p class="ak-h">${q.den}<br>${ma} = ${vek(s.ru)}<br>${mb} = ${vek(s.rv)}<br>${ma} × ${mb} = ${vek(s.N)}</p>` +
+        `<p class="ak-buyuk">‖${ma} × ${mb}‖ = ${say(s.n)}</p><p class="ak-h">genel: ${q.genel}</p>` +
+        (bz
+          ? `<p>Buradaki küçük parça, D'deki dikdörtgenin <b>${say(s.n)} katıdır</b>. ${q.not}</p>`
+          : `<p class="ak-not">İki kenardan biri 0 oldu, paralelkenar kalmadı. ${k === 'koni' ? 'Koninin tepesindesin.' : 'Kürenin kutbundasın.'} Tek nokta olduğu için alan hesabını bozmaz.</p>`) +
+        (ne === 'sabit' ? `<p class="ak-not">Bu yüzeyde öyle bir yer yok: sayı her noktada ${say(s.n)}.</p>` : '');
+    }
+    kur();
+    ciz();
+  };
+
+  // ================================================================ 2) eğim ve dS/dA
+  V.reg.egimOran = function (host) {
+    const c = A.kart(host, 'Eğim arttıkça yüzey parçasının büyümesi');
+    let a = -1;
+    let b = -1;
+    const [sol, sag] = iki(c);
+    const S = V.Uzay(sol, { kapsam: 2.75, merkez: [0.4, 0.4, 1.75], eksen: [1.7, 1.7, 3.6], bakis: [32, 18], cetvel: false });
+    const kay = satir(c, 'ak-kaylar');
+    const ka = A.kaydir(kay, m('g_x (x yönünde eğim)'), { min: -2, max: 2, step: 0.25, val: a }, (x) => ((a = x), ciz()));
+    const kb = A.kaydir(kay, m('g_y (y yönünde eğim)'), { min: -2, max: 2, step: 0.25, val: b }, (x) => ((b = x), ciz()));
+    const r = satir(c);
+    const koy = (x, y) => {
+      a = x;
+      b = y;
+      ka.set(x);
+      kb.set(y);
+      ciz();
+    };
+    A.dugme(r, 'Yatay', () => koy(0, 0));
+    A.dugme(r, '45° çatı', () => koy(1, 0));
+    A.dugme(r, 'Soru 21.1: z = 2 − x − y', () => koy(-1, -1));
+    A.dugme(r, 'İşaretleri çevir', () => koy(-a || 0, -b || 0), 'primary-soft');
+    function ciz() {
+      const o = V.k21.oran(a, b);
+      const z0 = 0.5 + (abs(a) + abs(b)) / 2;
+      const g = (x, y) => z0 + a * (x - 0.5) + b * (y - 0.5);
+      const T = [[0, 0], [1, 0], [1, 1], [0, 1]];
+      const kose = T.map(([x, y]) => [x, y, g(x, y)]);
+      S.ciz([
+        { t: 'cokgen', p: T.map((t) => [...t, 0]), renk: 'mavi', donuk: 0.4 },
+        { t: 'cizgi', p: T.map((t) => [...t, 0]), renk: 'mavi', kapali: true },
+        ...T.map(([x, y]) => ({ t: 'cizgi', p: [[x, y, 0], [x, y, g(x, y)]], renk: 'gri', kesik: true, ince: true })),
+        { t: 'cokgen', p: kose, renk: 'turuncu', donuk: 0.45 },
+        { t: 'cizgi', p: kose, renk: 'turuncu', kapali: true },
+        { t: 'vektor', a: [0.5, 0.5, z0], u: kat(0.8 / o, [-a, -b, 1]), renk: 'mor', ad: '~n' },
+        { t: 'etiket', p: [1, 0.5, 0], ad: 'dA', renk: 'mavi', yon: [-0.5, 1] },
+        { t: 'etiket', p: kat(0.5, top(kose[2], kose[3])), ad: 'dS', renk: 'turuncu', yon: [1, -0.2] },
+      ]);
+      S.aciklama(`Eğimler ${say(a)} ve ${say(b)}, oran ${say(o)}`);
+      const aci = Math.acos(1 / o) / RAD;
+      const cub = (t, x, y) => `<div class="r-${y}"><span>${t}</span><i style="width:${(100 * x) / 3}%"></i><b>${say(x)}</b></div>`;
+      sag.innerHTML =
+        `<p class="ak-h">dS = √(1 + ${A.par(a)}² + ${A.par(b)}²) dA<br>= √${say(1 + a * a + b * b, 3)} dA</p><p class="ak-buyuk">dS = ${say(o)} · dA</p>` +
+        `<div class="k21-c">${cub('gölge dA', 1, 'mavi')}${cub('yüzey dS', o, 'turuncu')}</div>` +
+        (a === 0 && b === 0
+          ? '<p><b>Yüzey yatay.</b> Parça gölgesinin aynısı, kök √1 = 1.</p>'
+          : `<p>Yüzey yatayla <b>${der(aci)}</b> açı yapıyor. Gölge 1 birimkare kaldı, üstündeki parça <b>${say(o)}</b> birimkare oldu. ${!a || !b ? `Eğim tek yönde: eğik kenar, dik kenarları 1 ve ${say(abs(a || b))} olan üçgenin hipotenüsü.` : 'İki eğim de kökün içine kareleriyle katılıyor.'}</p>`) +
+        '<p class="ak-not">İşaretleri çevirmek eğimin yönünü değiştirir, oranı değiştirmez: kareleri alınıyor.</p>';
+    }
+    ciz();
+  };
+
+  // ================================================================ 3) kürede dS
+  V.reg.kureDilim = function (host) {
+    const c = A.kart(host, 'Küre üzerinde parçanın büyüklüğü');
+    let f = 60;
+    let a = 1;
+    const [sol, sag] = iki(c);
+    const S = V.Uzay(sol, { kapsam: 2.55, eksen: 2.3, cetvel: false, izgara: false, bakis: [32, 20] });
+    const kay = satir(c, 'ak-kaylar');
+    const kf = A.kaydir(kay, 'φ (kuzey kutbundan açı)', { min: 0, max: 180, step: 5, val: f, yaz: der }, (x) => ((f = x), ciz()));
+    A.kaydir(kay, 'a (yarıçap)', { min: 1, max: 3, step: 0.5, val: a }, (x) => ((a = x), ciz()));
+    const r = satir(c);
+    const git = (x) => {
+      f = x;
+      kf.set(x);
+      ciz();
+    };
+    A.dugme(r, 'Kutup yanı: 10°', () => git(10));
+    A.dugme(r, 'Ek 12: 60°', () => git(60));
+    A.dugme(r, 'Ekvator: 90°', () => git(90));
+    A.dugme(r, 'Bütün küre: 180°', () => git(180));
+    function ciz() {
+      const R = 2;
+      const F = f * RAD;
+      const D = 16 * RAD;
+      const T = 24 * RAD;
+      const t0 = 42 * RAD;
+      const f0 = max(0, min(PI - D, F - D / 2));
+      const yz = (x, t) => kat(R, kureN(x, t));
+      const yay = (g, s0, s1) => Array.from({ length: 9 }, (_, i) => g(s0 + ((s1 - s0) * i) / 8));
+      const ust = yay((t) => yz(f0, t), t0, t0 + T);
+      const alt = yay((t) => yz(f0 + D, t), t0, t0 + T);
+      const sagk = yay((x) => yz(x, t0 + T), f0, f0 + D);
+      const solk = yay((x) => yz(x, t0), f0, f0 + D);
+      const on = (p) => kat(1.01, p);
+      S.ciz([
+        { t: 'yuzey', renk: 'mavi', donuk: 0.06, ns: 12, nq: 24, s: [0, PI], q: [0, 2 * PI], f: yz },
+        f ? { t: 'yuzey', renk: 'yesil', donuk: 0.16, ns: max(1, round(f / 12)), nq: 24, s: [0, F], q: [0, 2 * PI], f: yz } : null,
+        { t: 'cokgen', p: [...ust, ...sagk, ...alt.slice().reverse(), ...solk.slice().reverse()].map(on), renk: 'turuncu', donuk: 0.75 },
+        { t: 'cizgi', p: sagk.map(on), renk: 'kirmizi' },
+        { t: 'cizgi', p: alt.map(on), renk: 'mor' },
+        { t: 'cizgi', p: [[0, 0, R * cos(f0 + D)], alt[0]], renk: 'mor', kesik: true, ince: true },
+        { t: 'cizgi', p: [[0, 0, R * cos(f0 + D)], alt[8]], renk: 'mor', kesik: true, ince: true },
+        { t: 'etiket', p: on(sagk[4]), ad: 'a dφ', renk: 'kirmizi', yon: [1, -0.1] },
+        { t: 'etiket', p: on(alt[4]), ad: 'a sinφ dθ', renk: 'mor', yon: [0.1, 1] },
+      ]);
+      S.aciklama(`φ = ${f} derece, yarıçap ${say(a)}`);
+      const s = sin(F);
+      const X = (x) => 20 + (240 * x) / PI;
+      const Y = (y) => 78 - 58 * y;
+      const eg = (b) => Array.from({ length: 41 }, (_, i) => `${X((b * i) / 40).toFixed(1)},${Y(sin((b * i) / 40)).toFixed(1)}`).join('L');
+      const tk = V.k21.takke(a, F);
+      const kt = 2 * a * a * (1 - cos(F));
+      const tum = abs(f - 180) < 1e-9;
+      sag.innerHTML =
+        `<p class="ak-h">dS = a² sin φ dφ dθ = ${say(a * a)} · ${say(s, 3)} dφ dθ</p><p class="ak-buyuk">dS = ${say(a * a * s, 3)} dφ dθ</p>` +
+        `<svg class="k21-e" viewBox="0 0 280 98" role="img" aria-label="sin φ eğrisi"><path class="al" d="M${X(0)},${Y(0)}L${eg(F)}L${X(F).toFixed(1)},${Y(0)}Z"/><path class="ek" d="M20,78H266M20,78V12"/><path d="M${eg(PI)}"/><circle cx="${X(F).toFixed(1)}" cy="${Y(s).toFixed(1)}" r="5"/><text x="20" y="93">0°</text><text x="140" y="93">90°</text><text x="260" y="93">180°</text><text x="40" y="18">sin φ</text></svg>` +
+        (s < 0.02
+          ? '<p><b>Kutuptasın.</b> Eksene uzaklık a sin φ = 0. Yana gidecek yer yok, mor kenar sıfır, dS = 0.</p>'
+          : `<p>Kırmızı kenar a dφ her yerde <b>aynı</b>. Mor kenarın çemberi a sin φ = ${say(a * s)} yarıçaplı. ${f === 90 ? 'Ekvatordasın: çember en büyük, parça da en büyük.' : `Ekvatordaki parçanın <b>%${say(100 * s, 0)}</b> kadarı.`}</p>`) +
+        `<p>Yeşil bölge (kutuptan buraya): ${m('2πa^2(1 − cos φ)')} = <b>${kt < 1e-9 ? '0' : `${abs(kt - 1) < 1e-9 ? '' : say(kt)}π ≈ ${say(tk)}`}</b>.${tum ? ` Bütün küre tamamlandı: ${m('4πa^2')}.` : ''}</p>`;
+    }
+    ciz();
+  };
+
+  // ================================================================ 4) ağdan geçen su
+  V.reg.agAkis = function (host) {
+    const c = A.kart(host, 'Ağı döndür, geçen suya bak');
+    let t = 30;
+    let F = 2;
+    const [sol, sag] = iki(c);
+    sol.classList.add('k21-ag');
+    const D = V.Duzlem(sol, { x: [-4, 4], y: [-3, 3], enCok: 400 });
+    const kay = satir(c, 'ak-kaylar');
+    const kt = A.kaydir(kay, 'Normalin açısı (akıntıya göre)', { min: -180, max: 180, step: 5, val: t, yaz: der }, (x) => ((t = x), ciz()));
+    A.kaydir(kay, 'Akıntının hızı ‖F‖', { min: 1, max: 3, step: 0.5, val: F }, (x) => ((F = x), ciz()));
+    const r = satir(c);
+    const git = (x, n) => {
+      t = x;
+      kt.set(x);
+      ciz(n);
+    };
+    [0, 60, 90, 120].forEach((x) => A.dugme(r, x + '°', () => git(x)));
+    A.dugme(r, 'n yerine −n al', () => git(t > 0 ? t - 180 : t + 180, 'Ağ yerinde durdu, yalnız normal öbür yüze geçti. Geçen su aynı, akının <b>işareti</b> değişti.'), 'primary-soft');
+    function ciz(not) {
+      const L = 2;
+      const a = t * RAD;
+      const n = [cos(a), sin(a)];
+      const e = [-n[1], n[0]];
+      const Fn = F * cos(a);
+      const sf = abs(t) === 90 ? 0 : Fn;
+      const yari = L * abs(cos(a));
+      const yr = sf > 0 ? 'yesil' : 'kirmizi';
+      const sira = [];
+      for (let y = -2.7; y <= 2.71; y += 0.6) {
+        const ic = sf !== 0 && abs(y) < yari - 0.02;
+        sira.push({ t: 'vektor', a: [-3.9, y], u: [F * 0.5 + 0.9, 0], renk: ic ? yr : 'gri', ince: !ic });
+        sira.push({ t: 'vektor', a: [1.6, y], u: [F * 0.5 + 0.8, 0], renk: ic ? yr : 'gri', ince: !ic });
+        if (ic) sira.push({ t: 'cizgi', p: [[-2.1, y], [1.6, y]], renk: yr, kesik: true, ince: true });
+      }
+      D.ciz([
+        ...sira,
+        { t: 'dogru', a: [0, 0], v: e, s: [-L, L], renk: 'turuncu' },
+        { t: 'dogru', a: kat(0.05, n), v: e, s: [-L, L], renk: 'turuncu' },
+        abs(t) > 2 && abs(t) < 178 ? { t: 'aci', u: [1, 0], v: n, r: 0.6, renk: 'gri', ad: 'θ' } : null,
+        { t: 'vektor', u: [F * 0.8, 0], renk: 'mavi', ad: '~F' },
+        { t: 'vektor', u: kat(1.3, n), renk: 'mor', ad: '~n' },
+      ]);
+      D.aciklama(`Normal ile akıntı arasındaki açı ${abs(t)} derece, F·n = ${say(sf)}`);
+      const ac = abs(t);
+      sag.innerHTML =
+        `<p class="ak-h">${m('~F · ~n')} = ‖F‖ cos θ = ${say(F)} · cos ${ac}° = ${say(F)} · ${A.par(round(cos(a) * 1000) / 1000)}</p><p class="ak-buyuk">${m('~F · ~n')} = ${say(sf)}</p>` +
+        `<p class="ak-hukum ${sf > 0 ? 'iyi' : sf < 0 ? 'ko' : ''}">${sf > 0 ? 'Akı artı' : sf < 0 ? 'Akı eksi' : 'Akı sıfır'}</p>` +
+        `<p>${
+          sf === 0
+            ? 'Ağ akıntıya paralel. Su ağın iki yanından kayıp gidiyor, içinden geçmiyor.'
+            : ac === 0
+            ? 'Ağ akıntıya tam dik. Bu hızda geçebilecek en çok su geçiyor.'
+            : ac === 180
+            ? 'Yine en çok su geçiyor, ama normalin tam tersi yönde.'
+            : sf > 0
+            ? `Açı dar: su ${m('~n')} tarafına geçiyor. Ağ eğildiği için akıntıya gösterdiği yüz, tamamının %${say(100 * abs(cos(a)), 0)} kadarı.`
+            : `Açı geniş: su ${m('~n')}'nin <b>tersine</b> geçiyor. Miktar yine ağın akıntıya gösterdiği yüz kadar: %${say(100 * abs(cos(a)), 0)}.`
+        }</p>` +
+        (sf ? '<p>Renkli çizgiler ağdan geçen suyu, gri çizgiler geçmeyeni gösterir.</p>' : '') +
+        `<p class="ak-not">${not || 'Alanı dS olan parçadan birim zamanda geçen miktar F · n dS\'dir.'}</p>`;
+    }
+    ciz();
+  };
+
+  // ================================================================ 5) küreden akı
+  V.reg.kureAki = function (host) {
+    const c = A.kart(host, 'Birim küreden geçen akı');
+    let k = 'r';
+    let f = 50;
+    let t = 50;
+    const ust = satir(c, 'k21-seg');
+    A.secim(ust, 'Vektör alanı', Object.entries(ALAN).map(([a, q]) => [a, 'F = ' + q.ad]), k, (x) => ((k = x), ciz()));
+    const [sol, sag] = iki(c);
+    const S = V.Uzay(sol, { kapsam: 1.7, eksen: 1.4, cetvel: false, izgara: false, bakis: [32, 18] });
+    sol.insertAdjacentHTML('beforeend', '<div class="k21-lej"><span class="r-yesil">dışarı çıkıyor</span><span class="r-kirmizi">içeri giriyor</span><span class="r-gri">geçiş yok</span></div>');
+    const kay = satir(c, 'ak-kaylar');
+    const kf = A.kaydir(kay, 'Noktanın φ açısı', { min: 0, max: 180, step: 5, val: f, yaz: der }, (x) => ((f = x), ciz()));
+    A.kaydir(kay, 'Noktanın θ açısı', { min: 0, max: 355, step: 5, val: t, yaz: der }, (x) => ((t = x), ciz()));
+    const r = satir(c);
+    [['Kuzey kutbu', 0], ['Ekvator', 90], ['Güney kutbu', 180]].forEach(([ad, x]) =>
+      A.dugme(r, ad, () => {
+        f = x;
+        kf.set(x);
+        ciz();
+      })
+    );
+    function ciz() {
+      const q = ALAN[k];
+      const p = kureN(f * RAD, t * RAD).map((x) => round(x * 1e9) / 1e9);
+      const Fp = q.F(...p);
+      let d = nok(Fp, p);
+      if (abs(d) < 1e-9) d = 0;
+      const nf = 12;
+      const nt = 20;
+      const par = [];
+      for (let i = 0; i < nf; i++)
+        for (let j = 0; j < nt; j++) {
+          const f0 = (PI * i) / nf;
+          const f1 = (PI * (i + 1)) / nf;
+          const t0 = (2 * PI * j) / nt;
+          const t1 = (2 * PI * (j + 1)) / nt;
+          const o = kureN((f0 + f1) / 2, (t0 + t1) / 2);
+          const w = nok(q.F(...o), o);
+          par.push({ t: 'cokgen', p: [kureN(f0, t0), kureN(f1, t0), kureN(f1, t1), kureN(f0, t1)], renk: w > 1e-9 ? 'yesil' : w < -1e-9 ? 'kirmizi' : 'gri', donuk: abs(w) < 1e-9 ? 0.14 : 0.05 + 0.24 * abs(w) });
+        }
+      const oklar = [];
+      [25, 65, 90, 115, 155].forEach((a) =>
+        [20, 92, 164, 236, 308].forEach((b) => {
+          const o = kureN(a * RAD, b * RAD);
+          const u = q.F(...o);
+          if (boy(u) > 0.05) oklar.push({ t: 'vektor', a: o, u: kat(0.34, u), renk: 'mavi', ince: true });
+        })
+      );
+      S.ciz([
+        ...par,
+        ...oklar,
+        { t: 'vektor', a: p, u: kat(0.75, p), renk: 'mor', ad: '~n' },
+        boy(Fp) > 1e-6 ? { t: 'vektor', a: p, u: kat(d === boy(Fp) || abs(d - boy(Fp)) < 1e-9 ? 0.5 : 0.75, Fp), renk: 'turuncu', ad: '~F' } : null,
+        { t: 'nokta', p, renk: 'gri', r: 4.5 },
+      ]);
+      S.aciklama(`F = ${q.ad}, noktada F·n = ${say(d)}`);
+      const hal = d > 0 ? 'dışarı çıkıyor' : d < 0 ? 'içeri giriyor' : 'geçiş yok';
+      sag.innerHTML =
+        `<p class="ak-h">${m('~n')} = (x, y, z) = ${vek(p)}<br>${m('~F')} = ${q.ad} = ${vek(Fp)}<br>${m('~F · ~n')} = ${q.c}</p><p class="ak-buyuk">${m('~F · ~n')} = ${say(d)}</p>` +
+        `<p>Seçtiğin noktada: <b>${hal}</b>. ${!boy(Fp) ? 'Alan burada sıfır.' : d === 0 ? 'Alan n\'ye dik, yüzeye teğet.' : ''}</p>` +
+        `<table class="k21-t"><tbody><tr><td>Üst yarıdan akı</td><td>${q.pay[0]}</td></tr><tr><td>Alt yarıdan akı</td><td>${q.pay[1]}</td></tr><tr><td><b>Kürenin tamamından</b></td><td>${q.pay[2]}</td></tr></tbody></table>` +
+        `<p class="ak-not">${q.not}</p>`;
+    }
+    ciz();
+  };
+})();
+
+/* Konu 22 arayüzleri: kutuAki, kaynakTasi, sagEl, sisirYuzey, hangiTeorem
+   Hesap işlevleri BZV.k22 içinde durur, tex/dogrula/konu22.py bunları node ile denetler. */
+(function () {
+  'use strict';
+  const V = window.BZV;
+  const el = V.el;
+  const A = V.A;
+  const { say, m, nok, carp, top, kat, boy } = A;
+  const { sin, cos, sqrt, abs, PI, max, min, hypot } = Math;
+  const RAD = PI / 180;
+  const iki = (c) => {
+    const g = el('div', 'ak-iki');
+    const sol = el('div', 'viz-stage ak-sahne');
+    const sag = A.canli();
+    g.append(sol, sag);
+    c.append(g);
+    return [sol, sag];
+  };
+  const satir = (c, cls) => {
+    const r = el('div', cls || 'viz-row ak-sat');
+    c.append(r);
+    return r;
+  };
+  const isaretli = (x) => (abs(x) < 1e-9 ? '0' : x > 0 ? '+' + say(x) : say(x));
+  const topla = (a) => a.map((x, i) => (i ? (x < 0 ? '− ' + say(-x) : '+ ' + say(x)) : say(x))).join(' ');
+
+  // ---------------------------------------------------------------- hesaplar
+  // dik(x, y): x = sabit yüzünden (y'den y+1'e) +x yönünde geçen; yat(x, y): y = sabit yüzünden +y yönünde geçen
+  const KALAN = {
+    x2: { ad: 'x²i', dik: (x) => x * x, yat: () => 0, div: '2x', hacim: (x) => 2 * x + 1, not: 'Diverjans 2x: sağa gittikçe kaynak güçlenir. Sağdaki kutular daha çok üretir.' },
+    xy: { ad: 'xi + yj', dik: (x) => x, yat: (x, y) => y, div: '1 + 1 = 2', hacim: () => 2, not: 'Diverjans her yerde 2: her kutu aynı miktarı üretir. Toplam, kutu sayısının 2 katıdır.' },
+    kuyu: { ad: '(2x − x²)i', dik: (x) => 2 * x - x * x, yat: () => 0, div: '2 − 2x', hacim: (x) => 1 - 2 * x, not: 'Diverjans 2 − 2x: x = 1\'e kadar kaynak, sonrasında kuyu. Artı ve eksi kutular birbirini azaltır.' },
+    sifir: { ad: 'yi + xj', dik: (x, y) => y + 0.5, yat: (x) => x + 0.5, div: '0', hacim: () => 0, not: 'Diverjans 0: her kutuya ne girerse o çıkar. Kutu sayısını değiştir, toplam hep 0 kalır.' },
+  };
+  function kutuHesap(k, nx, ny) {
+    const q = KALAN[k];
+    const kutu = [];
+    for (let j = 0; j < ny; j++)
+      for (let i = 0; i < nx; i++) {
+        const y = { sag: q.dik(i + 1, j), sol: -q.dik(i, j), ust: q.yat(i, j + 1), alt: -q.yat(i, j) };
+        kutu.push({ i, j, y, top: y.sag + y.sol + y.ust + y.alt, hacim: q.hacim(i, j) });
+      }
+    const dis = { sag: 0, sol: 0, ust: 0, alt: 0 };
+    kutu.forEach((b) => {
+      if (b.i === nx - 1) dis.sag += b.y.sag;
+      if (b.i === 0) dis.sol += b.y.sol;
+      if (b.j === ny - 1) dis.ust += b.y.ust;
+      if (b.j === 0) dis.alt += b.y.alt;
+    });
+    return { kutu, dis, disTop: dis.sag + dis.sol + dis.ust + dis.alt, top: kutu.reduce((t, b) => t + b.top, 0), hacim: kutu.reduce((t, b) => t + b.hacim, 0) };
+  }
+  // birim küre, kaynak merkezden d uzaklıkta: F = q (r - s)/|r - s|^3
+  const kaynakFn = (d, q, a) => {
+    const u = [cos(a) - d, sin(a)];
+    const r = hypot(u[0], u[1]);
+    const F = kat(q / (r * r * r), u);
+    return { F, fn: F[0] * cos(a) + F[1] * sin(a) };
+  };
+  function kaynakAki(d, q) {
+    if (abs(d - 1) < 1e-9) return null;
+    if (d < 1) return { cikan: q > 0 ? 4 * PI : 0, giren: q > 0 ? 0 : 4 * PI, net: 4 * PI * q };
+    const aci = 2 * PI * (1 - sqrt(1 - 1 / (d * d))); // kaynaktan bakınca kürenin kapladığı uzay açısı
+    return { cikan: aci, giren: aci, net: 0 };
+  }
+  const SIS = {
+    don: { ad: '−yi + xj + zk', rot: [0, 0, 2], rotAd: '2k', son: '2π', F: (x, y, z) => [-y, x, z], soru: 'Soru 22.3' },
+    zxy: { ad: 'zi + xj + yk', rot: [1, 1, 1], rotAd: 'i + j + k', son: 'π', F: (x, y, z) => [z, x, y], soru: 'Soru 22.4' },
+  };
+  // z = h(1 - x² - y²), normal yukarı: n dS = (2hx, 2hy, 1) dA
+  function sisirHesap(k, h) {
+    const q = SIS[k];
+    let st = 0;
+    let fl = 0;
+    let alan = 0;
+    let enK = 1e9;
+    let enB = -1e9;
+    const nr = 60;
+    const nt = 72;
+    for (let i = 0; i < nr; i++)
+      for (let j = 0; j < nt; j++) {
+        const r = (i + 0.5) / nr;
+        const t = (2 * PI * (j + 0.5)) / nt;
+        const dA = (r / nr) * ((2 * PI) / nt);
+        const [x, y] = [r * cos(t), r * sin(t)];
+        const N = [2 * h * x, 2 * h * y, 1];
+        const w = nok(q.rot, N);
+        st += w * dA;
+        fl += nok(q.F(x, y, h * (1 - r * r)), N) * dA;
+        alan += boy(N) * dA;
+        enK = min(enK, w / boy(N));
+        enB = max(enB, w / boy(N));
+      }
+    return { stokes: st, aki: fl, alan, enK, enB };
+  }
+  V.k22 = { kutuHesap, kaynakFn, kaynakAki, sisirHesap };
+
+  // ================================================================ 1) komşu kutular: ortak yüzler silinir
+  V.reg.kutuAki = function (host) {
+    const c = A.kart(host, 'Komşu kutuların ortak yüzlerinde akı');
+    const s = { k: 'x2', nx: 2, ny: 1, bir: false, sec: 0 };
+    let g = 1; // aralık: 1 ayrık, 0 bitişik
+    let anim = 0;
+    const ust = satir(c, 'k22-seg');
+    A.secim(ust, 'Vektör alanı', Object.entries(KALAN).map(([a, q]) => [a, 'F = ' + q.ad]), s.k, (x) => ((s.k = x), ciz()));
+    const [sol, sag] = iki(c);
+    const sahne = el('div');
+    sol.append(sahne);
+    sol.insertAdjacentHTML('beforeend', '<div class="k22-lej"><span class="r-yesil">dışarı çıkıyor (+)</span><span class="r-kirmizi">içeri giriyor (−)</span></div><p class="viz-hint">Kutulara üstten bakıyorsun. Her kutunun kenarları ve yüksekliği 1 birim.</p>');
+    const r0 = satir(c);
+    const secB = A.secim(r0, 'Kutular', [['ayri', 'Kutular ayrı'], ['bir', 'Birleştir']], 'ayri', (x) => birles(x === 'bir'));
+    const kay = satir(c, 'ak-kaylar uc');
+    A.kaydir(kay, 'Yan yana kutu', { min: 1, max: 3, val: s.nx }, (v) => ((s.nx = v), sinir(), ciz()));
+    A.kaydir(kay, 'Arka arkaya sıra', { min: 1, max: 2, val: s.ny }, (v) => ((s.ny = v), sinir(), ciz()));
+    const ks = A.kaydir(kay, 'İncelenen kutu', { min: 1, max: 6, val: 1, yaz: (v) => min(v, s.nx * s.ny) + '. kutu' }, (v) => ((s.sec = min(v, s.nx * s.ny) - 1), ks.set(s.sec + 1), ciz()));
+    function sinir() {
+      s.sec = min(s.sec, s.nx * s.ny - 1);
+      ks.set(s.sec + 1);
+    }
+    function birles(b) {
+      s.bir = b;
+      secB(b ? 'bir' : 'ayri');
+      cancelAnimationFrame(anim);
+      const son = b ? 0 : 1;
+      if (A.azalt()) {
+        g = son;
+        return ciz();
+      }
+      const g0 = g;
+      const t0 = performance.now();
+      const adim = (t) => {
+        const q = max(0, min(1, (t - t0) / 500));
+        g = g0 + (son - g0) * q * q * (3 - 2 * q);
+        if (q < 1) {
+          sahneCiz();
+          anim = requestAnimationFrame(adim);
+        } else ciz();
+      };
+      anim = requestAnimationFrame(adim);
+    }
+    function sahneCiz() {
+      const K = 112;
+      const G = 62 * g;
+      const h = kutuHesap(s.k, s.nx, s.ny);
+      const W = s.nx * K + (s.nx - 1) * 62 + 96;
+      const H = s.ny * K + (s.ny - 1) * 62 + 96;
+      const ox = (W - s.nx * K - (s.nx - 1) * G) / 2;
+      const oy = (H + s.ny * K + (s.ny - 1) * G) / 2;
+      const X = (i) => ox + i * (K + G);
+      const Y = (j) => oy - j * (K + G) - K; // üst kenar
+      const bitisik = g < 0.02;
+      const yz = (x, y, t, cl) => `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" class="${cl}">${t}</text>`;
+      let alt = '';
+      let o = '';
+      h.kutu.forEach((b, no) => {
+        const x = X(b.i);
+        const y = Y(b.j);
+        alt += `<rect x="${x}" y="${y}" width="${K}" height="${K}" class="${no === s.sec && !bitisik ? 'sec' : ''}" ${bitisik ? 'style="stroke:none"' : ''}/>`;
+        o += yz(x + K / 2, y + K / 2, isaretli(b.top), 'top');
+        const yuz = { sag: [1, 0, b.i < s.nx - 1], sol: [-1, 0, b.i > 0], ust: [0, -1, b.j < s.ny - 1], alt: [0, 1, b.j > 0] };
+        Object.entries(yuz).forEach(([ad, [dx, dy, ic]]) => {
+          const d = b.y[ad];
+          const mx = x + K / 2 + (dx * K) / 2;
+          const my = y + K / 2 + (dy * K) / 2;
+          if (bitisik && ic) {
+            if (ad === 'sag') {
+              alt += `<line class="ic" x1="${mx}" y1="${y}" x2="${mx}" y2="${y + K}"/>`;
+              if (abs(d) > 1e-9) o += yz(mx, y + K / 2, `${isaretli(d)} ${isaretli(-d)}`, 'ad');
+            } else if (ad === 'ust') {
+              alt += `<line class="ic" x1="${x}" y1="${my}" x2="${x + K}" y2="${my}"/>`;
+              if (abs(d) > 1e-9) o += yz(mx, my, `${isaretli(d)} ${isaretli(-d)}`, 'ad');
+            }
+            return;
+          }
+          const kay = dx ? 24 * dx : 0; // karşılıklı oklar üst üste binmesin
+          const a = mx;
+          const e = my + kay;
+          const renk = d > 0 ? 'r-yesil' : 'r-kirmizi';
+          if (abs(d) > 1e-9) {
+            const y1 = d > 0 ? 1 : -1;
+            const u = d > 0 ? [-6, 25] : [25, -6];
+            const px = a + dx * u[0];
+            const py = e + dy * u[0];
+            const qx = a + dx * u[1];
+            const qy = e + dy * u[1];
+            const wx = dx * y1;
+            const wy = dy * y1;
+            o += `<path class="ok ${renk}" d="M${px},${py}L${qx},${qy}M${qx - 8 * wx - 6 * wy},${qy - 8 * wy - 6 * wx}L${qx},${qy}L${qx - 8 * wx + 6 * wy},${qy - 8 * wy + 6 * wx}"/>`;
+          }
+          const lx = dx ? a - dx * 27 : a - dy * 22;
+          const ly = dx ? e : my - dy * 14;
+          if (!bitisik || abs(d) > 1e-9) o += yz(lx, ly, isaretli(d), abs(d) > 1e-9 ? renk : 'ad');
+        });
+      });
+      if (bitisik) alt += `<rect class="kenar" style="fill:none" x="${X(0)}" y="${Y(s.ny - 1)}" width="${s.nx * K}" height="${s.ny * K}"/>`;
+      sahne.innerHTML = `<svg class="k22-kutu" viewBox="0 0 ${W} ${H}" role="img" aria-label="${s.nx * s.ny} kutu, ${bitisik ? 'birleşik' : 'ayrı'}, toplam akı ${say(h.top)}">${alt}${o}</svg>`;
+    }
+    function ciz() {
+      sahneCiz();
+      const q = KALAN[s.k];
+      const h = kutuHesap(s.k, s.nx, s.ny);
+      const N = s.nx * s.ny;
+      const b = h.kutu[s.sec];
+      const kutuYazi = `<p class="ak-h"><b>${s.sec + 1}. kutu</b> (${b.i} ≤ x ≤ ${b.i + 1}, ${b.j} ≤ y ≤ ${b.j + 1}):<br>sağ ${isaretli(b.y.sag)}, sol ${isaretli(b.y.sol)}, arka ${isaretli(b.y.ust)}, ön ${isaretli(b.y.alt)}<br>çıkan = ${say(b.top)}</p>`;
+      let y = `<p class="ak-h">div ${m('~F')} = ${q.div}</p>`;
+      if (!s.bir)
+        y +=
+          kutuYazi +
+          `<p class="ak-h">Kutuların toplamı: ${N > 1 ? topla(h.kutu.map((t) => t.top)) + ' = ' : ''}<b>${say(h.top)}</b></p>` +
+          (N > 1 ? '<p>Komşu iki kutunun birbirine bakan yüzlerine bak: sayılar aynı, işaretler ters. Birinden çıkan öbürüne giriyor. Şimdi <b>Birleştir</b> düğmesine bas.</p>' : '<p>Tek kutuda silinecek yüz yok. Kutu sayısını artır.</p>');
+      else
+        y +=
+          `<p class="ak-h">Yalnız dış yüzler: sağ ${isaretli(h.dis.sag)}, sol ${isaretli(h.dis.sol)}, arka ${isaretli(h.dis.ust)}, ön ${isaretli(h.dis.alt)}</p>` +
+          `<table class="k22-t"><tbody><tr><td>Dış yüzeyden çıkan</td><td>${say(h.disTop)}</td></tr><tr><td>Kutuların toplamı</td><td>${say(h.top)}</td></tr><tr><td>div F'nin hacim integrali</td><td>${say(h.hacim)}</td></tr></tbody></table>` +
+          `<p>${N > 1 ? 'Kesikli ortak yüzler bir kez artı, bir kez eksi sayıldı ve silindi (sıfır olanlara sayı yazılmadı). Üç sayı da aynı: Gauss teoremi budur.' : 'Tek kutuda bütün yüzler dış yüzdür.'}</p>`;
+      sag.innerHTML = y + `<p class="ak-not">${q.not}</p>`;
+    }
+    ciz();
+  };
+
+  // ================================================================ 2) kaynak içeride mi, dışarıda mı
+  V.reg.kaynakTasi = function (host) {
+    const c = A.kart(host, 'Kapalı yüzey ve nokta kaynak');
+    let d = 0.5;
+    let q = 1;
+    const ust = satir(c, 'k22-seg');
+    A.secim(ust, 'Tür', [['1', 'Kaynak (musluk)'], ['-1', 'Kuyu (gider)']], '1', (x) => ((q = +x), ciz()));
+    const [sol, sag] = iki(c);
+    sol.classList.add('k22-d');
+    const D = V.Duzlem(sol, { x: [-2, 2.9], y: [-1.9, 1.9], enCok: 400 });
+    sol.insertAdjacentHTML('beforeend', '<div class="k22-lej"><span class="r-yesil">dışarı çıkıyor</span><span class="r-kirmizi">içeri giriyor</span></div><p class="viz-hint">Şekil, birim kürenin ortasından geçen kesittir. Yandaki sayılar kürenin bütün yüzeyi içindir.</p>');
+    const kay = satir(c, 'ak-kaylar k22-tek');
+    const kd = A.kaydir(kay, 'Kaynağın merkeze uzaklığı', { min: 0, max: 2.4, step: 0.1, val: d }, (v) => ((d = v), ciz()));
+    const r = satir(c);
+    [['Merkeze koy', 0], ['Kabuğa yaklaştır', 0.8], ['Tam kabuğa', 1], ['Dışarı çıkar', 1.6]].forEach(([ad, v]) =>
+      A.dugme(r, ad, () => {
+        d = v;
+        kd.set(v);
+        ciz();
+      })
+    );
+    function ciz() {
+      const tam = abs(d - 1) < 1e-9;
+      const ic = d < 1;
+      const nes = [];
+      const N = 72;
+      for (let i = 0; i < N; i++) {
+        const [a, b] = [(2 * PI * i) / N, (2 * PI * (i + 1)) / N];
+        const w = tam ? 0 : kaynakFn(d, q, (a + b) / 2).fn;
+        nes.push({ t: 'cizgi', p: [[cos(a), sin(a)], [cos(b), sin(b)]], renk: tam ? 'gri' : w > 0 ? 'yesil' : 'kirmizi' });
+      }
+      if (!tam)
+        for (let i = 0; i < 24; i++) {
+          const a = (2 * PI * (i + 0.5)) / 24;
+          const { F, fn } = kaynakFn(d, q, a);
+          const L = boy(F);
+          const ok = 0.16 + 0.5 * min(1, L / 3);
+          const u = kat((q < 0 ? min(ok, 0.72 * hypot(cos(a) - d, sin(a))) : ok) / L, F);
+          const p = [cos(a), sin(a)];
+          nes.push({ t: 'vektor', a: p, u, renk: fn > 0 ? 'yesil' : 'kirmizi', ince: L < 0.6 });
+        }
+      nes.push({ t: 'nokta', p: [d, 0], r: 8, renk: 'turuncu', ad: q > 0 ? 'kaynak' : 'kuyu', yon: [0.2, -1] });
+      nes.push({ t: 'nokta', p: [0, 0], r: 2.5, renk: 'gri' });
+      D.ciz(nes);
+      const h = kaynakAki(d, q);
+      D.aciklama(`${q > 0 ? 'Kaynak' : 'Kuyu'} merkezden ${say(d)} uzakta, net akı ${h ? say(h.net) : 'tanımsız'}`);
+      if (!h) {
+        sag.innerHTML = '<p class="ak-hukum orta">Kaynak tam yüzeyin üstünde</p><p>Alan yüzeyin bir noktasında <b>tanımsız</b>. Ne Gauss ne de doğrudan hesap bu hâliyle kullanılabilir. Kaydırıcıyla kaynağı biraz içeri ya da dışarı al: net akı aradaki değerlerden geçmez, 4π ile 0 arasında <b>sıçrar</b>.</p>';
+        return;
+      }
+      const cub = (ad, v, rn) => `<div class="${rn}"><span>${ad}</span><i style="width:${max(0.5, (100 * v) / (4 * PI)).toFixed(1)}%"></i><b>${say(v)}</b></div>`;
+      const nt = ic ? (q > 0 ? '4π' : '−4π') : '0';
+      let y = `<p class="ak-hukum ${ic ? (q > 0 ? 'iyi' : 'ko') : 'orta'}">Net akı = ${nt}${ic ? ' ≈ ' + say(h.net) : ''}</p><div class="k22-c">${cub('Çıkan', h.cikan, 'r-yesil')}${cub('Giren', h.giren, 'r-kirmizi')}</div>`;
+      if (ic)
+        y +=
+          `<p>${q > 0 ? 'Musluk' : 'Gider'} kürenin <b>içinde</b>. ${q > 0 ? 'Üretilen her damla kabuktan dışarı çıkmak zorunda.' : 'Giderin çektiği her damla kabuktan içeri girmek zorunda.'} ${d > 0.05 ? 'Yakın tarafta oklar uzun, uzak tarafta kısa. Ama toplam değişmiyor.' : 'Oklar her yerde aynı boyda.'}</p>` +
+          '<p class="ak-not">div F her yerde 0, yalnız kaynağın durduğu noktada tanımsız. O nokta cismin içinde olduğu için Gauss uygulanamaz. Uygulansaydı yanlış olarak 0 çıkardı.</p>';
+      else
+        y +=
+          `<p>${q > 0 ? 'Musluk' : 'Gider'} kürenin <b>dışında</b>. ${q > 0 ? 'Su yakın yüzden giriyor, uzak yüzden çıkıyor.' : 'Su uzak yüzden giriyor, gidere bakan yakın yüzden çıkıyor.'} Küre içinde ne üretiliyor ne yok oluyor: giren = çıkan.</p>` +
+          `<p class="ak-not">Alan kürenin içinde her noktada tanımlı ve div F = 0. Gauss geçerli: net akı 0. Uzaklaştırdıkça giren de çıkan da azalır, farkları 0 kalır.</p>`;
+      sag.innerHTML = y;
+    }
+    ciz();
+  };
+
+  // ================================================================ 3) sağ el kuralı
+  const YUZ = {
+    kubbe: { ad: 'Kubbe', h: 0.9 },
+    disk: { ad: 'Düz disk', h: 0 },
+    canak: { ad: 'Çanak', h: -0.9 },
+  };
+  V.reg.sagEl = function (host) {
+    const c = A.kart(host, 'Sağ el kuralı: normal ile eğrinin yönü');
+    const s = { y: 'kubbe', n: 1, t: 1, a: 20 };
+    const ust = satir(c, 'k22-seg');
+    A.secim(ust, 'Yüzey', Object.entries(YUZ).map(([a, q]) => [a, q.ad]), s.y, (x) => ((s.y = x), ciz()));
+    const [sol, sag] = iki(c);
+    const S = V.Uzay(sol, { kapsam: 1.85, merkez: [0, 0, 0.02], eksen: null, bakis: [30, 28], enCok: 400 });
+    const r = satir(c);
+    const sn = A.secim(r, 'Normal', [['1', 'n yukarı'], ['-1', 'n aşağı']], '1', (x) => ((s.n = +x), ciz()));
+    const st = A.secim(r, 'C yönü', [['1', 'C: saat yönünün tersi'], ['-1', 'C: saat yönü']], '1', (x) => ((s.t = +x), ciz()));
+    const r2 = satir(c);
+    A.dugme(r2, 'C\'yi n\'ye uydur', () => ((s.t = s.n), st(String(s.t)), ciz()), 'primary-soft');
+    A.dugme(r2, 'İkisini de ters çevir', () => ((s.t = -s.t), (s.n = -s.n), st(String(s.t)), sn(String(s.n)), ciz()));
+    const kay = satir(c, 'ak-kaylar k22-tek');
+    A.kaydir(kay, 'Yürüyenin C üzerindeki yeri', { min: 0, max: 355, step: 5, val: s.a, yaz: (v) => say(v) + '°' }, (v) => ((s.a = v), ciz()));
+    function ciz() {
+      const h = YUZ[s.y].h;
+      const uy = s.n === s.t;
+      const renk = uy ? 'yesil' : 'kirmizi';
+      const a = s.a * RAD;
+      const p = [cos(a), sin(a), 0];
+      const T = [-sin(a) * s.t, cos(a) * s.t, 0];
+      const N = [2 * h * p[0], 2 * h * p[1], 1].map((x) => (x * s.n) / sqrt(1 + 4 * h * h));
+      const sl = carp(N, T); // yürüyenin solu
+      const tepe = [0, 0, h];
+      const nes = [
+        { t: 'yuzey', renk: 'mavi', donuk: 0.1, ns: 7, nq: 24, s: [0, 1], q: [0, 2 * PI], f: (u, v) => [u * cos(v), u * sin(v), h * (1 - u * u)] },
+        { t: 'egri', f: (t) => [cos(t), sin(t), 0], s: [0, 2 * PI], n: 96, renk },
+        { t: 'vektor', a: tepe, u: [0, 0, 0.85 * s.n], renk: 'mor', ad: '~n' },
+      ];
+      // C'nin yön okları
+      [75, 165, 255, 345].forEach((g) => {
+        const b = g * RAD;
+        nes.push({ t: 'vektor', a: [cos(b), sin(b), 0], u: [-0.24 * sin(b) * s.t, 0.24 * cos(b) * s.t, 0], renk });
+      });
+      // n'nin çevresinde sağ elin parmaklarının yönü
+      const zc = h + 0.5 * s.n;
+      const R = 0.24;
+      const yay = (t) => [R * cos(t * s.n), R * sin(t * s.n), zc];
+      nes.push({ t: 'egri', f: yay, s: [0.3, 5.3], n: 40, renk: 'turuncu' });
+      nes.push({ t: 'vektor', a: yay(5.3), u: A.cik(yay(5.95), yay(5.3)), renk: 'turuncu' });
+      // yürüyen: baş n yönünde, sol kol
+      nes.push({ t: 'vektor', a: p, u: kat(0.5, N), renk: 'mor', ince: true, ad: 'baş' });
+      nes.push({ t: 'vektor', a: p, u: kat(0.45, sl), renk: 'turuncu', ince: true, ad: 'sol' });
+      nes.push({ t: 'nokta', p, renk: 'gri', r: 5 });
+      S.ciz(nes);
+      S.aciklama(`${YUZ[s.y].ad}, normal ${s.n > 0 ? 'yukarı' : 'aşağı'}, C ${s.t > 0 ? 'saat yönünün tersine' : 'saat yönünde'}: ${uy ? 'uyumlu' : 'uyumsuz'}`);
+      const sol2 = s.t > 0 ? '2π' : '−2π';
+      const sag2 = s.n > 0 ? '2π' : '−2π';
+      sag.innerHTML =
+        `<p class="ak-hukum ${uy ? 'iyi' : 'ko'}">${uy ? 'Uyumlu: Stokes yazılabilir' : 'Uyumsuz: işaret ters çıkar'}</p>` +
+        `<p><b>El ile.</b> Başparmak ${m('~n')} yönünde, yani ${s.n > 0 ? 'yukarı' : 'aşağı'}. Parmaklar yukarıdan bakınca ${s.n > 0 ? 'saat yönünün tersine' : 'saat yönünde'} kıvrılır (turuncu halka). C ${s.t > 0 ? 'saat yönünün tersine' : 'saat yönünde'} dolaşılıyor: ${uy ? 'aynı yön' : '<b>ters yön</b>'}.</p>` +
+        `<p><b>Yürüyerek.</b> Başı ${m('~n')} yönünde olan kişinin sol kolu ${uy ? 'yüzeye doğru uzanıyor. Yüzey solunda.' : 'yüzeyin <b>dışına</b> uzanıyor. Yüzey sağında kalmış.'}</p>` +
+        `<p class="ak-h">${m('~F')} = −yi + xj + zk ile dene (Soru 22.3):<br>C üzerindeki tur = ${sol2}<br>yüzeydeki (rot ${m('~F')})·${m('~n')} integrali = ${sag2}</p>` +
+        `<p class="ak-not">${
+          uy
+            ? s.n > 0
+              ? 'İki taraf eşit. Yüzeyi kubbeden diske ya da çanağa çevir: eşleşme bozulmaz, çünkü sınır aynı.'
+              : 'İkisi de eksi ve eşit. İkisini birden ters çevirmek eşitliği bozmaz.'
+            : 'Biri artı, öbürü eksi. Düzeltmek için ikisinden <b>yalnız birini</b> ters çevir.'
+        }</p>`;
+    }
+    ciz();
+  };
+
+  // ================================================================ 4) aynı sınıra gerilmiş yüzeyi şişir
+  V.reg.sisirYuzey = function (host) {
+    const c = A.kart(host, 'Aynı sınır, şişen yüzey');
+    let k = 'zxy';
+    let h = 1;
+    const ust = satir(c, 'k22-seg');
+    A.secim(ust, 'Vektör alanı', Object.entries(SIS).map(([a, q]) => [a, 'F = ' + q.ad]), k, (x) => ((k = x), ciz()));
+    const [sol, sag] = iki(c);
+    const S = V.Uzay(sol, { kapsam: 1.9, merkez: [0, 0, 0.1], eksen: 1.3, cetvel: false, izgara: false, bakis: [32, 20], enCok: 400 });
+    sol.insertAdjacentHTML('beforeend', '<div class="k22-lej"><span class="r-yesil">(rot F)·n artı</span><span class="r-kirmizi">(rot F)·n eksi</span><span class="r-turuncu">rot F</span></div>');
+    const kay = satir(c, 'ak-kaylar k22-tek');
+    const kh = A.kaydir(kay, 'Şişirme h: z = h(1 − x² − y²)', { min: -1.5, max: 1.5, step: 0.1, val: h }, (v) => ((h = v), ciz()));
+    const r = satir(c);
+    [['Düz disk (h = 0)', 0], ['Ek 14 paraboloidi (h = 1)', 1], ['Aşağı sarkıt', -1.2]].forEach(([ad, v]) =>
+      A.dugme(r, ad, () => {
+        h = v;
+        kh.set(v);
+        ciz();
+      })
+    );
+    A.dugme(r, 'Arka yüzüne bak', () => S.bak(225, 20), 'primary-soft');
+    function ciz() {
+      const q = SIS[k];
+      const d = sisirHesap(k, h);
+      const P = (u, v) => [u * cos(v), u * sin(v), h * (1 - u * u)];
+      const nes = [];
+      const nr = 7;
+      const nt = 24;
+      for (let i = 0; i < nr; i++)
+        for (let j = 0; j < nt; j++) {
+          const [u0, u1] = [i / nr, (i + 1) / nr];
+          const [v0, v1] = [(2 * PI * j) / nt, (2 * PI * (j + 1)) / nt];
+          const o = P((u0 + u1) / 2, (v0 + v1) / 2);
+          const N = [2 * h * o[0], 2 * h * o[1], 1];
+          const w = nok(q.rot, N) / boy(N);
+          nes.push({ t: 'cokgen', p: [P(u0, v0), P(u1, v0), P(u1, v1), P(u0, v1)], renk: w > 1e-9 ? 'yesil' : w < -1e-9 ? 'kirmizi' : 'gri', donuk: 0.06 + 0.24 * abs(w) });
+        }
+      [[0, 0], [0.62, 45], [0.62, 135], [0.62, 225], [0.62, 315]].forEach(([u, g], i) => nes.push({ t: 'vektor', a: P(u, g * RAD), u: kat(0.5 / boy(q.rot), q.rot), renk: 'turuncu', ince: i > 0 }));
+      nes.push({ t: 'egri', f: (t) => [cos(t), sin(t), 0], s: [0, 2 * PI], n: 96, renk: 'mavi' });
+      [70, 190, 310].forEach((g) => nes.push({ t: 'vektor', a: [cos(g * RAD), sin(g * RAD), 0], u: [-0.25 * sin(g * RAD), 0.25 * cos(g * RAD), 0], renk: 'mavi', ad: g === 70 ? 'C' : '' }));
+      S.ciz(nes);
+      S.aciklama(`z = ${say(h)}(1 − x² − y²) yüzeyi, rotasyonel integrali ${say(d.stokes)}`);
+      const sabit = d.enB - d.enK < 1e-6;
+      sag.innerHTML =
+        `<p class="ak-h">rot ${m('~F')} = ${q.rotAd}. Normal yukarı.</p>` +
+        `<table class="k22-t"><tbody><tr><td>Yüzeyin alanı</td><td>${say(d.alan)}</td></tr><tr><td>(rot F)·n, en az ve en çok</td><td>${sabit ? say(d.enK) : say(d.enK) + ' … ' + say(d.enB)}</td></tr><tr class="son"><td>(rot F)·n integrali</td><td>${q.son} ≈ ${say(d.stokes)}</td></tr></tbody></table>` +
+        `<p>${
+          abs(h) < 1e-9
+            ? `Yüzey düz. Normal her yerde k, (rot F)·n her yerde ${say(d.enK)}. Sonuç: ${say(d.enK)} çarpı disk alanı π. Bir satırlık hesap.`
+            : `Yüzey ${h > 0 ? 'yukarı şişti' : 'aşağı sarktı'}, alanı π ≈ 3,14'ten ${say(d.alan)}'e büyüdü. Ama eğik yerlerde (rot F)·n ${d.enK < -1e-9 ? `küçüldü, hatta ${h > 0 ? 'arka' : 'ön'} yanda eksiye döndü (kırmızı)` : 'küçüldü'}. İkisi tam denkleşti.`
+        } Sınırdaki C hiç değişmedi, sonuç da değişmedi: <b>${q.son}</b> (${q.soru}).</p>` +
+        `<p class="ak-not">${
+          k === 'don'
+            ? `Karşılaştır: aynı yüzeyden F'nin <b>kendi</b> akısı ${say(d.aki)}. Bu sayı h ile değişiyor, çünkü div F = 1. Serbestlik yalnız rot F'nin akısındadır.`
+            : 'h\'yi değiştirirken alan ile son satırı birlikte izle. Alan değişir, son satır kıpırdamaz.'
+        }</p>`;
+    }
+    ciz();
+  };
+
+  // ================================================================ 5) hangi teorem?
+  const DUGUM = {
+    yer: { s: 'İntegral nerede alınıyor?', c: [['e', 'Eğri üzerinde'], ['y', 'Yüzey üzerinde']] },
+    rot0: { s: 'rot F = 0 mı (düzlemde Q_x = P_y mi)?', c: [['e', 'Evet'], ['h', 'Hayır']] },
+    kap: { s: 'Eğri kapalı mı?', c: [['e', 'Evet'], ['h', 'Hayır']] },
+    duz: { s: 'Eğri xOy düzleminde mi?', c: [['e', 'Evet'], ['h', 'Hayır']] },
+    rota: { s: 'Akısı istenen alan rot F mi, F\'nin kendisi mi?', c: [['r', 'rot F'], ['f', 'F\'nin kendisi']] },
+    skap: { s: 'Yüzey kapalı mı?', c: [['e', 'Evet'], ['h', 'Hayır']] },
+  };
+  const SONRA = {
+    yer: { e: 'rot0', y: 'rota' },
+    rot0: { e: '!Temel teorem', h: 'kap' },
+    kap: { h: '!Doğrudan, parametreyle', e: 'duz' },
+    duz: { e: '!Green teoremi', h: '!Stokes teoremi' },
+    rota: { r: '!Stokes teoremi, sağdan sola', f: 'skap' },
+    skap: { e: '!Gauss teoremi', h: '!Gauss teoremi, kapakla kapatarak' },
+  };
+  const SORU = [
+    {
+      s: '~F = x^3i + y^3j + z^3k alanının birim küreden dışa doğru akısı.',
+      y: { yer: ['y', '"Akı" dendi. Akı bir yüzeyden geçer.'], rota: ['f', 'Soru F\'nin akısını istiyor, rotasyonel geçmiyor.'], skap: ['e', 'Küre kapalı bir kabuktur, içinde su tutar.'] },
+      k: 'div ~F = 3(x^2 + y^2 + z^2) = 3ρ^2. Küresel koordinatta 3ρ^4 sin φ integre edilir. Sonuç 12π/5.', n: 'Soru 22.2',
+    },
+    {
+      s: 'C: x^2 + y^2 = 1, saat yönünün tersine. (x − y)dx + (x + y)dy ifadesinin C üzerindeki integrali.',
+      y: { yer: ['e', 'C bir çember, yani eğri. dx ve dy eğrisel integralin işaretidir.'], rot0: ['h', 'Q_x = 1, P_y = −1. Eşit değiller.'], kap: ['e', 'Çember başladığı yerde biter.'], duz: ['e', 'Yalnız x ve y var, z geçmiyor.'] },
+      k: 'Q_x − P_y = 1 − (−1) = 2. Çarpı disk alanı π. Sonuç 2π.', n: 'Konu 20, çalışma sorusu 2',
+    },
+    {
+      s: '~F = yzi + xzj + xyk. (1,1,1)\'den (2,3,1)\'e giden herhangi bir eğri boyunca ~F·d~r integrali.',
+      y: { yer: ['e', 'İki nokta arasında giden bir eğri var.'], rot0: ['e', 'P_y = z = Q_x, P_z = y = R_x, Q_z = x = R_y. "Herhangi bir eğri" sözü de bunu sezdirir.'] },
+      k: 'f = xyz. f(2,3,1) − f(1,1,1) = 6 − 1 = 5.', n: 'Konu 20, çalışma sorusu 1',
+    },
+    {
+      s: '~F = yi + zj + xk. C, köşeleri (2,0,0), (0,2,0), (0,0,2) olan üçgenin bu sırayla dolaşılan çevresi. ~F·d~r integrali.',
+      y: { yer: ['e', 'Üçgenin çevresi bir eğridir, d~r yazıyor.'], rot0: ['h', 'rot ~F = (−1, −1, −1).'], kap: ['e', 'Çevre, başladığı köşede biter.'], duz: ['h', 'Köşelerin z koordinatları farklı. Üçgen eğik duruyor.'] },
+      k: 'x + y + z = 2 düzleminde (rot ~F)·(1,1,1) = −3. Çarpı gölge alanı 2. Sonuç −6.', n: 'Ek 12',
+    },
+    {
+      s: '~F = (x + y^2)i + (y − xz)j + (z + 2)k alanının, birim kürenin z ≥ 0 kabuğundan (taban hariç) yukarı akısı.',
+      y: { yer: ['y', 'Akı isteniyor, kabuk bir yüzeydir.'], rota: ['f', 'F\'nin kendi akısı isteniyor.'], skap: ['h', '"Taban hariç" dendi. Kabuğun altı açık.'] },
+      k: 'div ~F = 3, yarım top 2π/3: toplam 2π. Kapağın akısı −2π. Sonuç 2π − (−2π) = 4π.', n: 'Ek 8',
+    },
+    {
+      s: '~F = (−y + ze^x)i + (x + z sin y)j + xyzk. x^2 + y^2 + z^2 = 4 küresinin z ≥ 0 parçasında (rot ~F)·~n integrali, normal yukarı.',
+      y: { yer: ['y', 'Küre parçası üzerinde integral alınıyor.'], rota: ['r', 'İntegrantta açıkça (rot F)·n yazıyor.'] },
+      k: 'Sınır: z = 0\'da yarıçapı 2 olan çember. Orada ~F = (−y, x, 0). Tur 8π verir.', n: 'Ek 15',
+    },
+    {
+      s: '~F = x^2i + xyj. (0,0)\'dan (1,1)\'e giden doğru parçası boyunca ~F·d~r integrali.',
+      y: { yer: ['e', 'Doğru parçası bir eğridir.'], rot0: ['h', 'Q_x = y, P_y = 0. Eşit değiller.'], kap: ['h', '(0,0)\'da başlıyor, (1,1)\'de bitiyor.'] },
+      k: 'x = t, y = t, dx = dy = dt. Integrant t^2 + t^2 = 2t^2, t 0\'dan 1\'e. Sonuç 2/3.', n: 'Konu 19 yöntemi',
+    },
+    {
+      s: '~F = (2xy + z^2)i + (x^2 + 2yz)j + (y^2 + 2xz)k. x^2 + y^2 = 1 silindiri ile z = x düzleminin arakesiti boyunca bir tur.',
+      y: { yer: ['e', 'Silindir ile düzlemin arakesiti bir eğridir ve "bir tur" deniyor.'], rot0: ['e', 'P_y = 2x = Q_x, P_z = 2z = R_x, Q_z = 2y = R_y. Önce bunu denemek bütün hesabı kurtarır.'] },
+      k: 'Alan korunumlu, eğri kapalı: başlangıç ve bitiş aynı nokta. Sonuç 0.', n: 'Konu 20',
+    },
+  ];
+  V.k22.SORU = SORU;
+  V.k22.SONRA = SONRA;
+  V.reg.hangiTeorem = function (host) {
+    const c = A.kart(host, 'Hangi soruda hangi teorem?');
+    let no = 0;
+    let adim = []; // verilen doğru cevaplar [düğüm, cevap]
+    let hata = null;
+    const ust = satir(c, 'k22-seg');
+    const sec = A.secim(ust, 'Soru', SORU.map((_, i) => [String(i), String(i + 1)]), '0', (x) => basla(+x));
+    const soru = el('p', 'k22-soru');
+    const yol = el('ol', 'k22-yol');
+    const alt = el('div');
+    const canli = A.canli();
+    c.append(soru, yol, canli, alt);
+    const cev = (d, k) => DUGUM[d].c.find((q) => q[0] === k)[1];
+    function basla(i) {
+      no = i;
+      adim = [];
+      hata = null;
+      sec(String(i));
+      ciz();
+    }
+    function ciz(odak) {
+      const q = SORU[no];
+      soru.innerHTML = `<b>${no + 1}.</b> ${m(q.s)}`;
+      yol.innerHTML = adim.map(([d, k]) => `<li>${m(DUGUM[d].s)} <b>${cev(d, k)}.</b> ${m(q.y[d][1])}</li>`).join('');
+      const son = adim.length ? SONRA[adim[adim.length - 1][0]][adim[adim.length - 1][1]] : 'yer';
+      alt.innerHTML = '';
+      if (son[0] === '!') {
+        canli.innerHTML = `<p class="ak-hukum iyi">${son.slice(1)}</p><p>${m(q.k)}</p><p class="viz-hint">${q.n}</p>`;
+        const r = satir(alt);
+        const b = A.dugme(r, no < SORU.length - 1 ? 'Sonraki soru' : 'Başa dön', () => {
+          basla((no + 1) % SORU.length);
+          const i = alt.querySelector('button');
+          if (i) i.focus({ preventScroll: true });
+        }, 'primary');
+        if (odak) b.focus({ preventScroll: true });
+        return;
+      }
+      alt.append(el('p', 'k22-adim', `${adim.length + 1}. adım: ${m(DUGUM[son].s)}`));
+      const r = el('div', 'k22-sec');
+      alt.append(r);
+      DUGUM[son].c.forEach(([k, t], i) => {
+        const b = A.dugme(r, t, () => {
+          if (k === q.y[son][0]) {
+            adim.push([son, k]);
+            hata = null;
+          } else hata = son;
+          ciz(true);
+        });
+        if (odak && i === 0) b.focus({ preventScroll: true });
+      });
+      canli.innerHTML = hata ? `<p class="k22-yanlis"><b>Tekrar bak.</b> ${m(q.y[hata][1])}</p>` : adim.length ? '' : '<p class="viz-hint">Soruyu çözme. Yalnız adım adım hangi teoremin gerektiğine karar ver.</p>';
+    }
+    ciz();
+  };
+})();
